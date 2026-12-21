@@ -61,7 +61,7 @@ Send a mirage estimate straight through as the issue's `estimate`, once the capa
 
 Write the issue's description exactly as the op's `body` field gives it. It is the Markdown body followed by a footer whose last line is `mirage-id: <ID>`. Add or strip nothing. When the map has no entry for an ID, search before creating, with an `issues` query filtered on `description: { contains: "mirage-id: <ID>" } }`; `contains` is a documented string comparator ([linear.app/developers/filtering](https://linear.app/developers/filtering)). The filter also matches the tasks of a story, so accept only an issue whose description has the line `mirage-id: <ID>` exactly. Record that issue with `sync-record` before creating anything.
 
-The operation's `labels` list is complete. It holds the item's `area:*` labels and, for stories and tasks, `type:*`, `scope:*` and `release:*` labels. Create and apply every label in the list the same way as the area labels. The operation's `title` already starts with the backlog ID, so write it unchanged.
+The operation's `labels` list is complete. It holds the item's `area:*` labels and, for stories and tasks, `type:*`, `scope:*` and `release:*` labels. Create and apply every label in the list the same way as the area labels. The operation's `title` already starts with the backlog ID, so write it unchanged. `labelIds` on an update replaces the whole list. Read the item's current labels first, and send them back with the operation's: keep every label mirage does not write, because a person added it, and drop only a mirage label the operation no longer has.
 
 ## Status mapping
 
@@ -113,6 +113,6 @@ A personal API key is capped at 2,500 requests an hour and 3,000,000 complexity 
 
 A connection defaults to 50 items per page, and each returned object and property adds to a query's complexity (same page). Page explicitly through the team's states, labels and issues rather than fetching every mapped item's state in one unbounded query.
 
-A sub-issue always takes its team, its project and its priority from its parent ([linear.app/docs/parent-and-sub-issues](https://linear.app/docs/parent-and-sub-issues)). Never set a task's team or project to anything other than its story's, and never set a task's own `priority`, since mirage keeps priority on the story only.
+A sub-issue always takes its team, its project and its priority from its parent ([linear.app/docs/parent-and-sub-issues](https://linear.app/docs/parent-and-sub-issues)). Never set a task's team or project to anything other than its story's, and never set a task's own `priority`, since mirage keeps priority on the story only. A task's inherited priority is therefore not drift.
 
 Unverified: whether a read immediately after a write can return stale data. Nothing in the fetched pages addresses read-after-write consistency for this API; verify empirically with one created issue before trusting an immediate follow-up read in the push-then-verify loop.
