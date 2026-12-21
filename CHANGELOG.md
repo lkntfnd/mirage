@@ -22,7 +22,15 @@ The first release.
 - Sync finds edits people made on the board before it applies any status. Before, an item that was both moved and edited lost the edit without a report.
 - "Let the push replace it" now writes the item back. Before, nothing was sent.
 - A status changed only in the file is no longer overwritten by the older status on the board.
+- A changed answer now reaches files that use it without citing its question, and values worked out from it.
+- The `offline` flag no longer applies to every tool that runs locally.
+- The executive summary is brought up to date after the backlog is planned.
 - The GitHub adapter finds existing items by listing them, because GitHub's search lags behind new issues.
+
+### Not proven yet
+
+- No tracker adapter has run against a live tracker.
+- No evaluation has run through the installed plugin and `/mirage`.
 
 ### Upgrading from the pre-release
 

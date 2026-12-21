@@ -32,6 +32,8 @@ The decision became rules and requirements, and the requirements became a story 
 
 Then run `/mirage` in your project. [Installation details](#install) cover Codex and other agents.
 
+> **Status: pre-release.** What has been proven, and what has not, is in [docs/design.md](docs/design.md) section 11. No tracker adapter has run against a live tracker yet. They follow each vendor's documentation, so try a sync on a test project first.
+
 ## Everything is local first
 
 Mirage writes every document and every backlog item as a file in your repository before anything else. Your tracker is only a view of those files. Plane, Jira, GitHub Issues and Linear are supported as board views.
