@@ -84,7 +84,7 @@ Then, for every question in that scope:
 1. Make sure the question is written in the register with its recommendation.
 2. Set `Status: delegated`, and set `Answer: <the recommendation>. Delegated on <YYYY-MM-DD>.` Write the decision out in full, never "as recommended". The index shows the answer without the recommendation, and the owner confirms from that list.
 
-Inside a delegated scope, `grilling`'s rule to wait for the owner's reply does not apply. Write the questions, record them as delegated and move on without pausing. Outside that scope, keep waiting for answers as `grilling` says.
+Inside a delegated scope, `grilling`'s rule to wait for the owner's reply does not apply. Write the questions of a round with their answers, record them as delegated and move on to the next round without pausing. Outside that scope, keep waiting for answers as `grilling` says.
 
 Tell the owner how many answers you delegated and that the documentation index lists them for confirmation. A delegated answer counts as settled at once.
 
