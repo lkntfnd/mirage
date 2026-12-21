@@ -117,7 +117,7 @@ GitHub Issues models only open and closed, plus an optional `state_reason` on cl
 
 For every mapped epic, story and task, read its current GitHub state with `GET /repos/{owner}/{repo}/issues/{number}`, and apply the status mapping table in reverse. Compare the result with the map's stored `status` as the sync skill's step 3 says, and apply a change made on the board with `python3 .mirage/check.py set-status {id} {status}`. A GitHub milestone is only open or closed, so an open milestone says nothing about its status. Report a milestone someone closed and leave the file alone.
 
-The adapter's own `status:*`, `priority:*`, `estimate:*` and `epic` labels are not in the payload `sync-expect` prints. Leave them out when you compare labels for drift.
+The `labels` that `sync-expect` prints leave out the adapter's own. When you look for drift, compare the `priority:*` and `estimate:*` labels with the payload's `priority` and `estimate`, and expect `epic` on an epic without an issue type. Leave `status:*` to the status step.
 
 A closed issue with `state_reason: not_planned` maps straight to `cancelled`. A closed issue with `state_reason: completed` needs evidence before it can become `done`. Read the issue's timeline with `GET /repos/{owner}/{repo}/issues/{number}/timeline` on the [timeline API](https://docs.github.com/en/rest/issues/timeline) and look for a `closed` event whose `commit_id` is set, or a `cross-referenced` event whose `source` is a merged pull request. When you find one, pass it as `--evidence "PR #{n}"` or `--evidence "commit {sha}"`. When you find neither, run `set-status {id} in-review` instead and tell the owner the item closed without traceable evidence; never fabricate the evidence to satisfy `set-status`'s check.
 
