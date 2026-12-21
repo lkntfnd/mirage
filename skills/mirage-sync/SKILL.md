@@ -43,13 +43,15 @@ Take both of these before you change any file, because a changed file leaves `sy
 
 Then work through the items:
 
-- **Drift.** When the tracker item's title, labels or parent differ from what `sync-expect` printed, or its description differs in more than formatting, a person edited it. List every such item with what changed, and ask the owner for each one whether to copy the change into the file or let the push replace it. Push nothing for an item until the owner has answered. Items with a local change pending are not in the output, so tell the owner how many there are and that the push replaces whatever the board holds for them.
+- **Drift.** When the tracker item's title, labels, parent, milestone, priority, estimate or due date differ from what `sync-expect` printed, or its description differs in more than formatting, a person edited it. Compare only the fields the adapter writes at that level. A field the tracker cannot hold there, or that the owner left unsynced, always differs and is not drift. A label mirage does not write, such as one a person added for their own use, is not drift. A missing mirage label is. List every such item with what changed, and ask the owner for each one whether to copy the change into the file or let the push replace it. Push nothing for an item until the owner has answered. Items with a local change pending are not in the output, so tell the owner how many there are and that the push replaces whatever the board holds for them.
 - **Status.** The map's `status` is the one mirage last pushed. Work out from the adapter's table what the tracker shows for that status, and compare it with what the tracker shows now. Compare in this direction, because several mirage statuses can share one tracker state.
   - The same: nobody moved the item on the board. Keep the file's status, even when it differs, because the push will send it.
   - Different, and the file still has the map's status: someone moved it on the board. Map the tracker state to a mirage status and apply it with `python3 .mirage/check.py set-status <ID> <status>`.
   - Different, and the file's status also differs from the map's: ask the owner which of the two to keep.
 
   A tracker "done" needs evidence, such as a linked pull request or commit. Without evidence, set the item to `in-review` and tell the owner which items lack it.
+
+When any file changed, run `python3 .mirage/check.py index`, because the backlog index shows titles and statuses.
 
 ## 4. Confirm before the first push
 
@@ -58,13 +60,13 @@ Writing to a tracker is visible to other people. Run `python3 .mirage/check.py s
 ## 5. Push until the plan is empty
 
 1. Run `python3 .mirage/check.py sync-plan <tracker>`. It prints one JSON operation per line, and prints nothing when the tracker is in step.
-2. Carry out each operation in order with the adapter's call. Every operation carries the finished title, labels and description to write.
+2. Carry out each operation in order with the adapter's call. Every operation carries the finished title, labels and description to write. An `update` never removes a label mirage does not write. Where the tracker's call replaces the whole label list, send the person's labels back with mirage's.
 3. Before each `create`, look the item up in the tracker by its `mirage-id` with the adapter's lookup. Match the whole `mirage-id: <ID>` line, because a story's ID is the start of its tasks' IDs. When it already exists, record it and create nothing. An earlier run may have created it and stopped before recording.
 4. After each successful call, record it at once:
    - `python3 .mirage/check.py sync-record <tracker> --id <ID> --remote-id <remote id> --key <key> --url <url>` for a create or update
    - `--link FROM TO` or `--unlink FROM TO` for a relation
 5. Run `sync-plan` again.
-6. When it prints no more operations, write back each drifted item the owner chose to replace that no `update` covered. `sync-plan` does not list such an item, because its file did not change. Send the title, description, labels and parent that `sync-expect` printed, and leave the status alone.
+6. When it prints no more operations, write back each drifted item the owner chose to replace that no `update` covered. `sync-plan` does not list such an item, because its file did not change. Use the adapter's update call with every field `sync-expect` printed except the status, and leave the board's status and people's own labels alone.
 
 Repeat steps 1 to 5 until it prints no operations. When a call fails or its result is uncertain, stop and report the operation and the error. The map is already correct for everything recorded, so a rerun continues where you stopped.
 
