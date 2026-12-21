@@ -43,13 +43,15 @@ Take both of these before you change any file, because a changed file leaves `sy
 
 Then work through the items:
 
-- **Drift.** When the tracker item's title, labels or parent differ from what `sync-expect` printed, or its description differs in more than formatting, a person edited it. List every such item with what changed, and ask the owner for each one whether to copy the change into the file or let the push replace it. Push nothing for an item until the owner has answered. Items with a local change pending are not in the output, so tell the owner how many there are and that the push replaces whatever the board holds for them.
+- **Drift.** When the tracker item's title, labels, parent or milestone differ from what `sync-expect` printed, or its description differs in more than formatting, a person edited it. A label mirage does not write, such as one a person added for their own use, is not drift. A missing mirage label is. List every such item with what changed, and ask the owner for each one whether to copy the change into the file or let the push replace it. Push nothing for an item until the owner has answered. Items with a local change pending are not in the output, so tell the owner how many there are and that the push replaces whatever the board holds for them.
 - **Status.** The map's `status` is the one mirage last pushed. Work out from the adapter's table what the tracker shows for that status, and compare it with what the tracker shows now. Compare in this direction, because several mirage statuses can share one tracker state.
   - The same: nobody moved the item on the board. Keep the file's status, even when it differs, because the push will send it.
   - Different, and the file still has the map's status: someone moved it on the board. Map the tracker state to a mirage status and apply it with `python3 .mirage/check.py set-status <ID> <status>`.
   - Different, and the file's status also differs from the map's: ask the owner which of the two to keep.
 
   A tracker "done" needs evidence, such as a linked pull request or commit. Without evidence, set the item to `in-review` and tell the owner which items lack it.
+
+When any file changed, run `python3 .mirage/check.py index`, because the backlog index shows titles and statuses.
 
 ## 4. Confirm before the first push
 
@@ -64,7 +66,7 @@ Writing to a tracker is visible to other people. Run `python3 .mirage/check.py s
    - `python3 .mirage/check.py sync-record <tracker> --id <ID> --remote-id <remote id> --key <key> --url <url>` for a create or update
    - `--link FROM TO` or `--unlink FROM TO` for a relation
 5. Run `sync-plan` again.
-6. When it prints no more operations, write back each drifted item the owner chose to replace that no `update` covered. `sync-plan` does not list such an item, because its file did not change. Send the title, description, labels and parent that `sync-expect` printed, and leave the status alone.
+6. When it prints no more operations, write back each drifted item the owner chose to replace that no `update` covered. `sync-plan` does not list such an item, because its file did not change. Send the title, description, labels, parent and milestone that `sync-expect` printed, and leave the status alone.
 
 Repeat steps 1 to 5 until it prints no operations. When a call fails or its result is uncertain, stop and report the operation and the error. The map is already correct for everything recorded, so a rerun continues where you stopped.
 

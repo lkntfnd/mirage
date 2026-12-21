@@ -95,7 +95,7 @@ The operation's `labels` list is complete. It holds the item's `area:*` labels a
 | done | closed, `state_reason: completed` |
 | cancelled | closed, `state_reason: not_planned` |
 
-GitHub Issues models only open and closed, plus an optional `state_reason` on close, per the [issues API](https://docs.github.com/en/rest/issues/issues). It has no native in-progress or in-review state. The `status:<name>` label is the named fallback for every open mirage status, stated here rather than left silent. Create all five `status:*` labels in the first run, even when no item uses one yet. A person can only move an item to a status whose label exists. On every status change, remove the previous `status:*` label and add the new one; GitHub does not do this for you.
+GitHub Issues models only open and closed, plus an optional `state_reason` on close, per the [issues API](https://docs.github.com/en/rest/issues/issues). It has no native in-progress or in-review state. The `status:<name>` label is the named fallback for every open mirage status, stated here rather than left silent. Before the first write of every run, list the labels and create any of the five `status:*` labels that is missing, even when no item uses it yet. A person can only move an item to a status whose label exists. On every status change, remove the previous `status:*` label and add the new one; GitHub does not do this for you.
 
 ## Executing each op kind
 
