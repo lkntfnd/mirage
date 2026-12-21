@@ -219,6 +219,8 @@ A second pass answers a few questions differently and checks that only the affec
 
 ### Runs of 2026-10-08
 
+The limits at the end of this part describe these runs. Later runs below close some of them.
+
 Each run was a fresh agent that read the skill files and followed them from the interview through the backlog audit. The owner was simulated by one standing answer, "use your recommendations for everything the brief does not answer".
 
 | Evaluation | Result | Documents | Questions | Backlog items |
@@ -272,6 +274,26 @@ The run reported 17 points of friction and listed every place where a template o
 - The operations, test strategy, security and agent-rules templates say what to write when nothing is hosted, deployed or run in a pipeline.
 
 Left as they are: the UX, screen, compliance and platform templates still read as written for software, and a project of another kind fills them in its own terms or says why a section does not apply. The fixes above were checked against the generated project with the validator, and were not rerun end to end.
+
+### Run of 2026-12-22
+
+A fresh agent ran `csv-cli` on the wording of commit `e0f42d6`, reading the skill files directly. Each audit review ran in its own fresh context.
+
+| Evaluation | Result | Documents | Questions | Backlog items |
+|---|---|---|---|---|
+| `csv-cli` | pass | 20 | 94, of which 5 left open | 43 |
+
+The two reviews found 22 problems in the documents and 14 in the backlog that `check` cannot see, such as an install test planned before anything could be published. All were addressed. The fixes were checked by the validator, not by another review.
+
+The second pass then changed two answers, a command-line flag and a number of days, on the wording of commit `0d30099`. `evals/check_second_pass.py` passed: every changed document and item cited a changed question or a requirement that cites one, and no old value was left. A worked example and a boundary test built on the old number were recalculated.
+
+What these runs changed:
+
+- An answer used in a file that does not cite its question was missed when the answer changed. `mirage-docs` now also searches by requirement and by the old value.
+- The `offline` flag was true for every local tool. It now needs a product that normally connects.
+- The summary was never updated after planning. The backlog phase now does it.
+
+[additions.md](additions.md) weighs the additions these runs suggested.
 
 ## 12. Build status
 
