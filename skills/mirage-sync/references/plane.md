@@ -83,7 +83,7 @@ Resolve `state_id` from the op's `status` with a cached `state list` result befo
 
 ## Pulling status back
 
-For every mapped epic, story and task, call `workitem retrieve` on its `remote_id` and read its current `state`. A Plane milestone has no state, so a milestone's status is never pulled. Map the state to a mirage status with the Status mapping table, by name for Blocked and In Review and by group otherwise. When it differs from the map's stored `status`, run `python3 .mirage/check.py set-status ID STATUS`.
+For every mapped epic, story and task, call `workitem retrieve` on its `remote_id` and read its current `state`. A Plane milestone has no state, so a milestone's status is never pulled. Map the state to a mirage status with the Status mapping table, by name for Blocked and In Review and by group otherwise. Compare it with the map's stored `status` as the sync skill's step 3 says. When someone moved the item on the board and the file still has the map's status, run `python3 .mirage/check.py set-status ID STATUS`.
 
 Before setting `done`, look for evidence. Call `workitem_link list` for an attached pull request or commit URL, then `workitem_comment list` if none is linked. When you find one, run `set-status ID done --evidence "<the URL>"`. When you find none, run `set-status ID in-review` instead and tell the owner which items are missing evidence; a Plane state named Done is never evidence by itself.
 
