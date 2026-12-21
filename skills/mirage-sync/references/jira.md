@@ -57,6 +57,8 @@ Build an issue's description as Atlassian Document Format, one paragraph per bla
 
 To find an item the map does not list, search issues with the JQL `description ~ "mirage-id: <ID>"`. The `~` operator runs a full text match on the description field rather than an exact substring match ([support.atlassian.com](https://support.atlassian.com/jira-software-cloud/docs/jql-operators/)). JQL does not index fix versions, so find an unmapped milestone by listing the project's versions with `getJiraProjectVersions` and reading each description directly.
 
+A search result is only a candidate. Read its description and accept it when its last paragraph is exactly `mirage-id: <ID>`, because the search also returns the tasks of a story. Search lags behind writes, so after an interrupted run, wait a few minutes before you search for an item that run may have created.
+
 The operation's `labels` list is complete. It holds the item's `area:*` labels and, for stories and tasks, `type:*`, `scope:*` and `release:*` labels. Create and apply every label in the list the same way as the area labels. The operation's `title` already starts with the backlog ID, so write it unchanged.
 
 ## Status mapping

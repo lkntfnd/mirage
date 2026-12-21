@@ -181,7 +181,7 @@ Each tracker item's title starts with the backlog ID. Its labels are the item's 
 A sync run works in this order, so nothing a person did on the board is lost:
 
 1. Check the tracker's capabilities.
-2. Find drift with `sync-expect`, which prints what mirage last pushed. A title, description, label or parent that differs was edited by a person, and the owner chooses whether to copy the change into the file or let the push replace it (ADR 0008). This comes before the status pull, because a pulled status changes the file and `sync-expect` leaves changed items out.
+2. Read the board, and find drift with `sync-expect`, which prints what mirage last pushed. A title, description, label or parent that differs was edited by a person, and the owner chooses whether to copy the change into the file or let the push replace it (ADR 0008). This comes before any status is applied, because that changes the file and `sync-expect` leaves changed items out. `sync-plan` does not list a drifted item whose file did not change, so the agent writes the replacement itself.
 3. Pull status, for items whose board status differs from the one mirage last pushed. A status changed only in the file is kept and pushed. A tracker "done" needs evidence, such as a linked pull request. Without it the item goes to in-review and the agent reports it.
 4. Push, looking each item up by its `mirage-id` before creating it.
 5. Read back what was written and report any mismatch.

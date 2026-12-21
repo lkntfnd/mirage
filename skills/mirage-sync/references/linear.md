@@ -59,7 +59,7 @@ Mirage never sends `priority: 0`, which means no priority. 1, 2 and 4 come from 
 
 Send a mirage estimate straight through as the issue's `estimate`, once the capability check confirms the team's scale is Fibonacci; mirage's 1, 2, 3, 5, 8 is that scale exactly ([linear.app/docs/estimates](https://linear.app/docs/estimates)).
 
-Write the issue's description exactly as the op's `body` field gives it. It is the Markdown body followed by a footer whose last line is `mirage-id: <ID>`. Add or strip nothing. When the map has no entry for an ID, search before creating, with an `issues` query filtered on `description: { contains: "mirage-id: <ID>" } }`; `contains` is a documented string comparator ([linear.app/developers/filtering](https://linear.app/developers/filtering)). Record whatever it finds with `sync-record` before creating anything.
+Write the issue's description exactly as the op's `body` field gives it. It is the Markdown body followed by a footer whose last line is `mirage-id: <ID>`. Add or strip nothing. When the map has no entry for an ID, search before creating, with an `issues` query filtered on `description: { contains: "mirage-id: <ID>" } }`; `contains` is a documented string comparator ([linear.app/developers/filtering](https://linear.app/developers/filtering)). The filter also matches the tasks of a story, so accept only an issue whose description has the line `mirage-id: <ID>` exactly. Record that issue with `sync-record` before creating anything.
 
 The operation's `labels` list is complete. It holds the item's `area:*` labels and, for stories and tasks, `type:*`, `scope:*` and `release:*` labels. Create and apply every label in the list the same way as the area labels. The operation's `title` already starts with the backlog ID, so write it unchanged.
 
@@ -101,7 +101,7 @@ Unverified: the exact input fields for `projectMilestoneCreate`, `projectCreate`
 
 ## Pulling status back
 
-For every mapped item, read the issue's current workflow state and map its name with the Status mapping table in reverse. When it differs from the map's stored `status` and the file still has the map's status, run `python3 .mirage/check.py set-status ID STATUS`.
+For every mapped item, read the issue's current workflow state and map its name with the Status mapping table in reverse. Compare it with the map's stored `status` as the sync skill's step 3 says. When someone moved the item on the board and the file still has the map's status, run `python3 .mirage/check.py set-status ID STATUS`.
 
 Before setting `done`, look for evidence. Read the issue's attachments; Linear's GitHub integration links a pull request to an issue as one ([linear.app/developers/attachments](https://linear.app/developers/attachments)). When a pull request or commit link is present, run `set-status ID done --evidence "<the URL>"`. When none is present, run `set-status ID in-review` instead and tell the owner which items are missing evidence. A Linear state named Done is never evidence by itself.
 
