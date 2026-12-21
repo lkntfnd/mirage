@@ -36,4 +36,6 @@ A second pass proves that a changed answer reaches everything that rests on it a
    python3 evals/check_second_pass.py <project> <commit before> Q-022 Q-028 "--stale=<old value>"
    ```
 
-It passes when `check` is clean, the old values are gone, and every changed document and backlog item cites a changed question or a requirement that cites one. The registers, the audit log, the summary and the generated indexes may change too.
+Give one `--stale` for each phrase that stated the old answer, long enough to match nothing else. The grader fails when no file stated it before the pass, so a mistyped phrase cannot pass.
+
+It passes when `check` is clean, each named answer changed, the old values are gone except in done and cancelled items, and every changed document and backlog item cites a changed question or a requirement that cites one. The registers, the audit log, the summary, the generated indexes and `.mirage/project.json` may change too. It does not see whether a file that cites the question also changed somewhere unrelated, so read the diff as well.

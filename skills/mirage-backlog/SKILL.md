@@ -102,7 +102,7 @@ Never set `ready` by judgment. The validator rejects a ready item with an unmet 
 
 ## 9. Change the plan without breaking it
 
-- When an answer changed, find the items that cite its question, that carry a requirement citing it, or that use the old answer in their text. Rewrite only those, and leave a done item as the record of what was built. When done work no longer matches the answer, plan a new item for the difference.
+- When an answer changed, find the items that cite its question, that carry a requirement citing it, or that use the old answer in their text. Rewrite only those, cite the question where the item uses its answer, and leave a done item as the record of what was built. When done work no longer matches the answer, plan a new item for the difference.
 - Never renumber or delete an item.
 - Work that moves to another milestone is cancelled with `replaced_by`. A new item under the new milestone names it in `replaces`.
 - Dropped work is `cancelled`, with the reason in its body.
