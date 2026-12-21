@@ -277,7 +277,7 @@ Left as they are: the UX, screen, compliance and platform templates still read a
 
 ### Run of 2026-12-22
 
-A fresh agent ran `csv-cli` on the wording of commit `e0f42d6`, reading the skill files directly. Each audit review ran in its own fresh context.
+A fresh agent ran `csv-cli` on the wording of commit `5e1cb7d`, reading the skill files directly. Each audit review ran in its own fresh context.
 
 | Evaluation | Result | Documents | Questions | Backlog items |
 |---|---|---|---|---|
