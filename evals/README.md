@@ -33,7 +33,7 @@ A second pass proves that a changed answer reaches everything that rests on it a
 3. Commit the result, then grade it from this repository's root:
 
    ```
-   python3 evals/check_second_pass.py <project> <commit before> Q-022 Q-028 --stale "<old value>"
+   python3 evals/check_second_pass.py <project> <commit before> Q-022 Q-028 "--stale=<old value>"
    ```
 
 It passes when `check` is clean, the old values are gone, and every changed document and backlog item cites a changed question or a requirement that cites one. The registers, the audit log, the summary and the generated indexes may change too.
