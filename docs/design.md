@@ -293,6 +293,19 @@ What these runs changed:
 - The `offline` flag was true for every local tool. It now needs a product that normally connects.
 - The summary was never updated after planning. The backlog phase now does it.
 
+### Live sync of 2026-12-22
+
+The `csv-cli` backlog was synced to GitHub Issues in a private throwaway repository owned by a personal account. Fresh agents followed the skill, and a separate comparison of the files with the live issues found no difference.
+
+| Run | What it proved |
+|---|---|
+| First sync | 3 milestones, 40 issues and 50 blocking links written and read back |
+| Second run | No duplicate, including for an issue whose map entry was removed to imitate an interrupted run. Two titles edited on the board were reported, and one was copied into the file while the other was replaced. A status moved on the board came back. An issue closed without evidence became `in-review`. A status changed only in the file was pushed. A person's label and comment survived. |
+| Repeat with no changes | Nothing written |
+| Third run | A story moved to another milestone and a story that lost its parent were found and put back |
+
+Not exercised: `unlink`, `orphan`, `done` with evidence, estimates, due dates, organization issue types and GitHub's MCP server. The rule that reports a changed priority, estimate or due date was added after the third run. Nothing here proves the Plane, Jira or Linear adapters.
+
 [additions.md](additions.md) weighs the additions these runs suggested.
 
 ## 12. Build status
@@ -305,6 +318,7 @@ Each step ends with a check that proves it.
 | Catalog, `check.py` and mutation tests | the test suite | done |
 | Templates | the template structure test | done |
 | The six skills | `claude plugin validate --strict` and the evaluation runs | done |
-| Tracker adapters for Plane, Jira, GitHub Issues and Linear | a sync against a throwaway project in each tracker | written, not yet run against a live tracker |
+| Tracker adapters for Plane, Jira, GitHub Issues and Linear | a sync against a throwaway project in each tracker | GitHub Issues proven on 2026-12-22. Plane, Jira and Linear written, not yet run against a live tracker |
 | All four evaluations | `evals/check_eval.py` | passed on 2026-10-08 and 2026-10-09, with the limits listed in section 11 |
-| Release 0.1.0 | an install from the marketplace, and one sync against a live tracker | open |
+| Install from the marketplace | a clean configuration directory, where mirage and its dependency load | done on 2026-12-22 |
+| Release 0.1.0 | the evaluations through the installed plugin and `/mirage`, and one sync against a live tracker | open: the installed-plugin runs are missing |

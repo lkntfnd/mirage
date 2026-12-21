@@ -22,6 +22,7 @@ The first release.
 - Sync finds edits people made on the board before it applies any status. Before, an item that was both moved and edited lost the edit without a report.
 - "Let the push replace it" now writes the item back. Before, nothing was sent.
 - A status changed only in the file is no longer overwritten by the older status on the board.
+- Sync reports a parent, milestone, priority, estimate or due date changed on the board, not only a title, description or label.
 - A changed answer now reaches files that use it without citing its question, and values worked out from it.
 - The `offline` flag no longer applies to every tool that runs locally.
 - The executive summary is brought up to date after the backlog is planned.
@@ -29,7 +30,7 @@ The first release.
 
 ### Not proven yet
 
-- No tracker adapter has run against a live tracker.
+- Sync has run against live GitHub Issues only. The Plane, Jira and Linear adapters have not run against a live tracker.
 - No evaluation has run through the installed plugin and `/mirage`.
 
 ### Upgrading from the pre-release
