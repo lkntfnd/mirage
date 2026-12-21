@@ -95,13 +95,14 @@ Leave `estimate` out unless the owner supplies the estimates or asks you for the
 1. Write new items as `draft`. Write every item of a milestone before you run `check`, because a `blocked_by` that names an item not yet written is reported as `backlog-ref`.
 2. Run `python3 .mirage/check.py ready`. Items listed as "can become ready" have every question settled, every input provided, every blocker done, every required section written and, for a feature story, a requirement linked.
 3. Set each of those items to `ready` with `python3 .mirage/check.py set-status <ID> ready`. The command takes several IDs before the status.
-4. Set every other planned story and task to `blocked`. Its unmet prerequisites are its reason, or add `blocked_reason` for anything else.
+4. Set every other planned story and task to `blocked`, except a story of a later release that is not planned in detail yet, which stays `draft`. A blocked item's unmet prerequisites are its reason, or add `blocked_reason` for anything else.
 5. Milestones and epics are not picked up as work. Leave each one `draft` while it is planned. Set it to `in-progress` when its first story starts, and to `done`, with evidence, when every story under it is done or cancelled.
 
 Never set `ready` by judgment. The validator rejects a ready item with an unmet prerequisite or a missing section.
 
 ## 9. Change the plan without breaking it
 
+- When an answer changed, find the items that cite its question, that carry a requirement citing it, or that use the old answer in their text. Rewrite only those, and leave a done item as the record of what was built. When done work no longer matches the answer, plan a new item for the difference.
 - Never renumber or delete an item.
 - Work that moves to another milestone is cancelled with `replaced_by`. A new item under the new milestone names it in `replaces`.
 - Dropped work is `cancelled`, with the reason in its body.
@@ -109,6 +110,6 @@ Never set `ready` by judgment. The validator rejects a ready item with an unmet 
 
 ## Finish
 
-Run `python3 .mirage/check.py index`, then `python3 .mirage/check.py check`. Done when `check` reports no errors, including `coverage-req`.
+Bring the delivery status and next steps in `docs/summary.md` up to date, because they were written before the backlog existed or changed. Run `python3 .mirage/check.py index`, then `python3 .mirage/check.py check`. Done when `check` reports no errors, including `coverage-req`.
 
 Report per milestone the number of stories and tasks. Give the ready set per lane from `check.py ready`, and the blocked items with what blocks them. Then run `mirage-audit` on the new items. If the owner wants a board view, `mirage-sync` comes after that.

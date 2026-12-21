@@ -24,4 +24,16 @@ A run passes when four things hold:
 - The facets in `.mirage/project.json` match `expected.json`.
 - Every date and money amount in the documents and the backlog also appears in the brief or the registers.
 
-A second pass changes two answers in `docs/questions.md` and asks the agent to update the project. Only the documents and items that cite those questions should change.
+## The second pass
+
+A second pass proves that a changed answer reaches everything that rests on it and nothing else.
+
+1. Commit the finished project.
+2. As the owner, change two answers and ask the agent to update the project. Pick one answer whose value also appears in files that do not cite its question.
+3. Commit the result, then grade it from this repository's root:
+
+   ```
+   python3 evals/check_second_pass.py <project> <commit before> Q-022 Q-028 --stale "<old value>"
+   ```
+
+It passes when `check` is clean, the old values are gone, and every changed document and backlog item cites a changed question or a requirement that cites one. The registers, the audit log, the summary and the generated indexes may change too.

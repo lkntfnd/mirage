@@ -97,7 +97,13 @@ When `CLAUDE.md` does not exist, create it with the single line `@AGENTS.md`. Wh
 
 ## 8. Updating after a change
 
-When answers change, find every document that cites the changed questions, with a search such as `grep -rn "Q-012" docs AGENTS.md`. Rewrite only the affected sections. Rerun the check for each changed document. Then bring `docs/summary.md` up to date, because it restates the others.
+When answers change, find everything that rests on them. A citation search alone misses places that use an answer without naming its question.
+
+1. Search `docs`, `backlog`, `AGENTS.md`, `README.md` and the glossary for the changed question IDs, such as `grep -rn "Q-012" docs backlog AGENTS.md README.md`.
+2. Search the same files for the IDs of the requirements that cite those questions.
+3. Search them for the old answer itself: each name, value, flag or path it fixed.
+
+Rewrite only the affected sections of the documents, and cite the question in every section that uses its answer without naming it. Leave everything else as it is. Pass the affected backlog items to `mirage-backlog`, which changes them. Rerun the check for each changed document, and repeat the third search until nothing states the old answer as current. Then bring `docs/summary.md` up to date when it restates something that changed.
 
 ## Finish
 
