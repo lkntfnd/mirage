@@ -22,6 +22,7 @@ The first release.
 - Sync finds edits people made on the board before it applies any status. Before, an item that was both moved and edited lost the edit without a report.
 - "Let the push replace it" now writes the item back. Before, nothing was sent.
 - A status changed only in the file is no longer overwritten by the older status on the board.
+- Sync keeps labels people added on the board, in every tracker.
 - Sync reports a parent, milestone, priority, estimate or due date changed on the board, not only a title, description or label.
 - A changed answer now reaches files that use it without citing its question, and values worked out from it.
 - The `offline` flag no longer applies to every tool that runs locally.
