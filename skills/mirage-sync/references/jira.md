@@ -82,7 +82,7 @@ To Do, In Progress and Done ship with every project's default workflow. The rest
 python3 .mirage/check.py sync-record jira --id ID --remote-id RID --key KEY --url URL
 ```
 
-**update.** Call `editJiraIssue` with the same fields as create, replacing the whole `labels` and `fixVersions` lists rather than appending to them. Transition it toward the mapped status the same way as create. Record it with the same `sync-record --id` command.
+**update.** Call `editJiraIssue` with the same fields as create, replacing the whole `labels` and `fixVersions` lists rather than appending to them. Read the item's current labels first, and send them back with the operation's: keep every label mirage does not write, because a person added it, and drop only a mirage label the operation no longer has. Transition it toward the mapped status the same way as create. Record it with the same `sync-record --id` command.
 
 **link.** For a `blocked_by` edge from FROM to TO, call `createJiraIssueLink` with `type.name` set to "Blocks", `outwardIssue` set to TO's key, since TO blocks FROM, and `inwardIssue` set to FROM's key, since FROM is blocked by TO ([developer.atlassian.com](https://developer.atlassian.com/cloud/jira/platform/issue-linking-model/)). Then run:
 ```
