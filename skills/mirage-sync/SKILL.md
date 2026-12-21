@@ -32,14 +32,19 @@ Follow the adapter's capability checks before the first write, such as whether t
 
 Some adapters need a change to the project's own configuration, such as a new workflow state, an estimate scale or a set of status labels. That changes the board for everyone who uses it. Make no such change yet. Collect them for the confirmation in step 4.
 
-## 3. Pull status and find drift first
+## 3. Find drift, then pull status
 
 Do this before any push, so nothing a person did on the board is lost.
 
-For every item already in the map, read it from the tracker.
+For every item already in the map, read it from the tracker. Look for drift before you apply any status, because `set-status` changes the file, and `sync-expect` leaves out an item whose file changed.
 
-- **Status.** Map its tracker state to a mirage status with the adapter's table. When that differs from the file, apply it with `python3 .mirage/check.py set-status <ID> <status>`. A tracker "done" needs evidence, such as a linked pull request or commit. Without evidence, set the item to `in-review` and tell the owner which items lack it.
-- **Drift.** Run `python3 .mirage/check.py sync-expect <tracker>`. It prints, for each mapped item with no local change pending, exactly what mirage last pushed. When the tracker item's title, labels or parent differ from that, or its description differs in more than formatting, a person edited it. List every such item with what changed, and ask the owner for each one whether to copy the change into the file or let the push replace it. Push nothing for an item until the owner has answered. Items with a local change pending are not listed, so tell the owner how many there are and that the push replaces whatever the board holds for them.
+- **Drift.** Run `python3 .mirage/check.py sync-expect <tracker>`. It prints, for each mapped item with no local change pending, exactly what mirage last pushed. When the tracker item's title, labels or parent differ from that, or its description differs in more than formatting, a person edited it. List every such item with what changed, and ask the owner for each one whether to copy the change into the file or let the push replace it. Push nothing for an item until the owner has answered. When the owner copies the change into the file, `sync-plan` lists the item as an `update`. When the owner lets the push replace it, `sync-plan` does not list the item, because its file did not change. Carry out an `update` with the payload `sync-expect` printed, before you apply any status. Items with a local change pending are not listed, so tell the owner how many there are and that the push replaces whatever the board holds for them.
+- **Status.** Map its tracker state to a mirage status with the adapter's table, and compare it with the `status` the map holds, which is the one mirage last pushed.
+  - Equal to the map: nobody moved the item on the board. Keep the file's status, even when it differs, because the push will send it.
+  - Different from the map, and the file still has the map's status: someone moved it on the board. Apply it with `python3 .mirage/check.py set-status <ID> <status>`.
+  - Different from the map, and the file changed too: ask the owner which of the two to keep.
+
+  A tracker "done" needs evidence, such as a linked pull request or commit. Without evidence, set the item to `in-review` and tell the owner which items lack it.
 
 ## 4. Confirm before the first push
 

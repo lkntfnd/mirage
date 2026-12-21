@@ -101,7 +101,7 @@ Unverified: the exact input fields for `projectMilestoneCreate`, `projectCreate`
 
 ## Pulling status back
 
-For every mapped item, read the issue's current workflow state and map its name with the Status mapping table in reverse. When it differs from the map's stored status, run `python3 .mirage/check.py set-status ID STATUS`.
+For every mapped item, read the issue's current workflow state and map its name with the Status mapping table in reverse. When it differs from the map's stored `status` and the file still has the map's status, run `python3 .mirage/check.py set-status ID STATUS`.
 
 Before setting `done`, look for evidence. Read the issue's attachments; Linear's GitHub integration links a pull request to an issue as one ([linear.app/developers/attachments](https://linear.app/developers/attachments)). When a pull request or commit link is present, run `set-status ID done --evidence "<the URL>"`. When none is present, run `set-status ID in-review` instead and tell the owner which items are missing evidence. A Linear state named Done is never evidence by itself.
 

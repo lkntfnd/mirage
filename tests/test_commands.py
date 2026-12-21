@@ -968,6 +968,15 @@ class SyncExpect(unittest.TestCase):
         self.assertEqual([(op["op"], op["id"], op["title"], op["remote_id"]) for op in plan],
                          [("update", "M1-E01-S02", "M1-E01-S02 Cancel a booked slot", "r6")])
 
+    def test_applying_a_pulled_status_hides_the_item_so_drift_is_read_first(self):
+        with fixture_copy() as root:
+            record_all(root)
+            before = [op["id"] for op in expect_ops(root)]
+            run("set-status", "M1-E01-S02", "in-progress", "--root", root)
+            after = [op["id"] for op in expect_ops(root)]
+        self.assertIn("M1-E01-S02", before)
+        self.assertNotIn("M1-E01-S02", after)
+
     def test_a_task_leaves_the_output_when_its_story_release_changes(self):
         with fixture_copy() as root:
             record_all(root)

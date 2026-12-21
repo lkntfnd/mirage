@@ -96,7 +96,7 @@ python3 .mirage/check.py sync-record jira --unlink FROM TO
 
 ## Pulling status back
 
-For every mapped item, read its current status with `getJiraIssue` or `listJiraIssueTransitions`, map it back through the status table above, and apply a difference with:
+For every mapped item, read its current status with `getJiraIssue` or `listJiraIssueTransitions`, map it back through the status table above, compare it with the map's stored `status` as the sync skill's step 3 says, and apply a change made on the board with:
 ```
 python3 .mirage/check.py set-status ID STATUS [--evidence TEXT]
 ```

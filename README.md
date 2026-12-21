@@ -75,11 +75,12 @@ Your project stays usable without mirage installed. `docs/delivery.md` explains 
 ### Claude Code
 
 ```
+/plugin marketplace add anthropics/claude-plugins-official
 /plugin marketplace add lkntfnd/mirage
 /plugin install mirage@mirage
 ```
 
-Installing mirage also installs `mattpocock-skills` from the official Claude Code marketplace. Did you already copy Matt Pocock's skills into `~/.claude/skills` with `npx skills`? Then remove those copies, or you will have every skill twice.
+Installing mirage also installs `mattpocock-skills` from the official Claude Code marketplace, which the first line adds. Claude Code usually has that marketplace already, and then the first line changes nothing. Without it, mirage installs but does not load, and `claude plugin list` reports that its dependency is not installed. Did you already copy Matt Pocock's skills into `~/.claude/skills` with `npx skills`? Then remove those copies, or you will have every skill twice.
 
 ### Codex and other agents
 
