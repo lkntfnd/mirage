@@ -93,7 +93,7 @@ When the first installer asks which skills to take, select at least `grilling`, 
 
 ## Usage
 
-Run `/mirage` in your project. It sets up `.mirage/`, finds what already exists and runs the next step. Run it again at any time to continue, or after a change in scope. Run `/grill-me` when you want to stress-test one decision in depth, then `/mirage` again to record what you decided.
+Run `/mirage` in your project. The first time, Claude Code asks you to approve copying the validator from the plugin's folder into `.mirage/`. Then mirage finds what already exists and runs the next step. Run it again at any time to continue, or after a change in scope. Run `/grill-me` when you want to stress-test one decision in depth, then `/mirage` again to record what you decided.
 
 ## Contributing
 
