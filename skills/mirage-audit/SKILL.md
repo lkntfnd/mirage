@@ -57,7 +57,7 @@ Checks on the backlog:
 
 ## 4. Put delegated answers before the owner
 
-List every delegated answer from the documentation index. Group them by document, and show each recommendation and its reason. The owner can confirm them in one pass. When the owner is not there to answer, report the list and the count, and leave the statuses as they are. A confirmed answer becomes `Status: answered` with "Confirmed by the owner on YYYY-MM-DD.", and a changed answer is recorded the same way with the new text. Then update every document that cites a changed answer.
+List every delegated answer from the documentation index. Group them by document, and show each recommendation and its reason. The owner can confirm them in one pass. When the owner is not there to answer, report the list and the count, and leave the statuses as they are. A confirmed answer becomes `Status: answered` with "Confirmed by the owner on YYYY-MM-DD.", and a changed answer is recorded the same way with the new text. For each changed answer, run `mirage-docs`, which finds every document and item that rests on it.
 
 ## 5. Record the pass
 

@@ -90,7 +90,7 @@ Keep a project document to one subject. Two subjects are two documents.
 | `analytics` | User behavior is measured. |
 | `notifications` | The product sends email, push, SMS or in-app messages. |
 | `search` | Users search the product's content. |
-| `offline` | Part of the product must work without a connection. |
+| `offline` | The product normally uses a connection, and part of it must keep working without one. A tool that never connects does not count. |
 | `realtime` | Views update live without a refresh. |
 | `ai` | The product calls a machine learning model or a large language model. |
 | `admin` | Staff use back-office tools that you build. A vendor's own admin screens do not count. |

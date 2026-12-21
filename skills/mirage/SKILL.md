@@ -62,7 +62,7 @@ Pick the first row that applies and invoke its skill. After it finishes, read th
 
 **The backlog waits for the documentation.** Never start `mirage-backlog` while `docs-ready` is not `sufficient`. Tasks written from thin documents carry guesses into every lane. Close the gaps first: `mirage-interview` for missing decisions, then `mirage-docs`, then `mirage-audit`.
 
-For a change request on a documented project, run the same phases on the change only: `mirage-interview` for the new decisions, `mirage-docs` for the affected documents, `mirage-audit`, then `mirage-backlog` for the new or changed items.
+For a change request on a documented project, run the same phases on the change only: `mirage-interview` for the new decisions, `mirage-docs` for the affected documents, `mirage-backlog` for the items that already exist and rest on the change, then `mirage-audit` for both. When the change adds requirements, audit the documents before `mirage-backlog` plans new items for them. When the owner's request already gives the answers, record them and skip the interview.
 
 The owner can run `/grill-me` at any time to stress-test one decision in depth. Afterwards run `/mirage` again, so `mirage-interview` records what was decided.
 
