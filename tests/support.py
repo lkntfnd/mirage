@@ -125,7 +125,7 @@ def synthetic_catalog(*docs: dict) -> dict:
 
 def facets(**overrides: object) -> dict:
     data = {
-        "mirage_version": "0.1.0",
+        "mirage_version": "0.2.0",
         "name": "Tiny Kiosk",
         "components": [{"id": "tool", "kind": "cli"}],
         "releases": ["v1"],

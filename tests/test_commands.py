@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+import subprocess
 import unittest
 from pathlib import Path
 from typing import List
@@ -311,6 +313,271 @@ Status: in-progress.
 |---|---|---|
 | E01 | Core | draft |
 """
+
+
+class Status(unittest.TestCase):
+    BACKLOG_AUDIT = staticmethod(append("docs/audit-log.md", "\n## 2026-10-02 Backlog\n"))
+
+    def next_phase(self, *mutations):
+        with fixture_copy() as root:
+            for mutation in mutations:
+                mutation(root)
+            code, out, err = run("status", "--root", root)
+        self.assertEqual((code, err), (0, ""))
+        return next(line for line in out.splitlines() if line.startswith("next: "))[6:]
+
+    def empty_backlog(self, root: Path) -> None:
+        for path in (root / "backlog").glob("[ME]*.md"):
+            path.unlink()
+        for path in (root / "docs").rglob("*.md"):  # nothing cites an item that is not planned yet
+            text = path.read_text(encoding="utf-8")
+            path.write_text(re.sub(r"M\d-E\d\d-S\d\d(-T\d\d)?", "backlog", text), encoding="utf-8")
+
+    def test_the_whole_report(self):
+        with fixture_copy() as root:
+            self.assertEqual(run("status", "--root", root), (0, """Hollow Lane Cycles
+next: mirage-audit (the backlog was never audited)
+documents: 23 planned, 0 missing
+question areas: 101 planned, 0 not covered
+requirements: 5
+questions: 13, of which 1 open and 2 delegated
+inputs: 3, of which 1 missing
+backlog: 2 milestones, 2 epics, 7 stories, 3 tasks
+docs-ready: sufficient
+check: ok
+ready now: mobile: M1-E01-S02
+""", ""))
+
+    def test_a_project_without_facets_starts_with_the_interview(self):
+        with fixture_copy() as root:
+            delete(".mirage/project.json")(root)
+            self.assertEqual(run("status", "--root", root),
+                             (0, "next: mirage-interview (.mirage/project.json does not exist)\n", ""))
+
+    def test_an_uncovered_area_comes_before_a_missing_document(self):
+        uncover = edit_json(".mirage/project.json", lambda d: d["flags"].update(payments=True))
+        self.assertRegex(self.next_phase(uncover), r"^mirage-interview \(\d+ question areas not covered\)$")
+
+    def test_a_missing_document_and_a_placeholder_go_to_the_documents(self):
+        self.assertEqual(self.next_phase(delete("docs/performance.md"), append("docs/ux.md", "\n{{later}}\n")),
+                         "mirage-docs (2 documents missing or unfinished)")
+
+    def test_documents_that_were_never_audited_go_to_the_audit(self):
+        self.assertEqual(self.next_phase(delete("docs/audit-log.md")), "mirage-audit (the documents were never audited)")
+        self.assertEqual(self.next_phase(write("docs/audit-log.md", "# Audit log\n")),
+                         "mirage-audit (the documents were never audited)")
+
+    def test_sufficient_documents_without_a_backlog_go_to_the_backlog(self):
+        self.assertEqual(self.next_phase(self.empty_backlog), "mirage-backlog (the documentation is sufficient and there is no backlog)")
+
+    def test_a_backlog_error_goes_to_the_backlog(self):
+        self.assertEqual(self.next_phase(edit(S02, "priority: medium", "priority: soon")), "mirage-backlog (1 backlog error)")
+
+    def test_a_backlog_error_waits_while_the_documents_are_not_sufficient(self):
+        broken = append("docs/ux.md", "\nSee Q-999.\n")
+        self.assertRegex(self.next_phase(broken, edit(S02, "priority: medium", "priority: soon")), r"^mirage-audit \(\d+ errors\)$")
+
+    def test_any_other_error_goes_to_the_audit(self):
+        self.assertEqual(self.next_phase(append("docs/README.md", "\n")), "mirage-audit (1 error)")
+
+    def test_nothing_is_next_once_the_backlog_is_audited(self):
+        self.assertEqual(self.next_phase(self.BACKLOG_AUDIT), "nothing (every phase is done)")
+        both = append("docs/audit-log.md", "\n## 2026-10-02 Documents and backlog\n")
+        self.assertEqual(self.next_phase(both), "nothing (every phase is done)")
+
+    def test_a_prd_without_a_requirement_in_scope_goes_to_the_documents(self):
+        def drop(root: Path) -> None:
+            path = root / "docs/prd.md"
+            path.write_text(re.sub(r"(?m)^\| REQ-.*\n", "", path.read_text(encoding="utf-8")), encoding="utf-8")
+        self.assertEqual(self.next_phase(drop), "mirage-docs (no requirement is in scope)")
+
+    def test_json_holds_the_same_report(self):
+        with fixture_copy() as root:
+            self.BACKLOG_AUDIT(root)
+            report = json.loads(run("status", "--root", root, "--json")[1])
+        self.assertEqual(report["next"], {"phase": None, "why": "every phase is done"})
+        self.assertEqual((report["questions"], report["errors"], report["ready_now"]),
+                         ({"total": 13, "open": 1, "delegated": 2}, {}, {"mobile": ["M1-E01-S02"]}))
+
+
+class ChangedAnswers(unittest.TestCase):
+    """status names answers changed since the last commit, and lines changed in a section that names none of them."""
+
+    def changed(self, *mutations, commit=True):
+        with fixture_copy() as root:
+            if commit:
+                git = ["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+                for args in (["init", "-q"], ["add", "-A"], ["commit", "-qm", "state"]):
+                    subprocess.run([*git, *args], check=True, capture_output=True)
+            for mutation in mutations:
+                mutation(root)
+            return json.loads(run("status", "--root", root, "--json")[1])["changed"], run("status", "--root", root)[1]
+
+    @staticmethod
+    def answer(text):
+        def apply(root: Path) -> None:
+            path = root / "docs/questions.md"
+            head, entry = path.read_text(encoding="utf-8").split("### Q-007 ", 1)
+            path.write_text(head + "### Q-007 " + re.sub(r"- Answer: .*", f"- Answer: {text}", entry, count=1), encoding="utf-8")
+        return apply
+
+    ANSWER = staticmethod(lambda root: ChangedAnswers.answer("Dark. Changed by the owner on 2026-10-03.")(root))
+
+    @staticmethod
+    def git(*args):
+        return lambda root: subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True)
+
+    def test_a_changed_file_that_names_nothing_is_listed(self):
+        changed, text = self.changed(self.answer("Dark. Changed by the owner on 2026-10-03."),
+                                     append("docs/performance.md", "\nMore.\n"), append("docs/ux.md", "\nMore.\n"),
+                                     append("docs/summary.md", "\nMore.\n"))
+        self.assertEqual(changed, {"answers": ["Q-007"], "unnamed": [
+            {"path": "docs/performance.md", "lines": [24]}, {"path": "docs/ux.md", "lines": [39]}]})
+        self.assertEqual(text.splitlines()[2:4], ["answers changed since the last commit: Q-007",
+                                                  "changed in a section that names none of them: docs/performance.md:24; docs/ux.md:39"])
+
+    def test_a_citation_in_another_section_does_not_count(self):
+        ask = self.answer("Dark. Changed by the owner on 2026-10-03.")
+        cited = append("docs/performance.md", "\n## Look\n\nDark (Q-007).\n\n## Other\n\nBlue.\n")
+        changed, _ = self.changed(ask, cited)
+        self.assertEqual([p["path"] for p in changed["unnamed"]], ["docs/performance.md"])
+        self.assertEqual(len(changed["unnamed"][0]["lines"]), 2)  # the second heading and its text
+
+    def test_a_backlog_item_is_one_section(self):
+        changed, _ = self.changed(self.answer("Dark. Changed by the owner on 2026-10-03."),
+                                  edit(S02, "up to two hours", "up to three hours"),
+                                  edit("backlog/M1-E02-S02-supplier-spike.md", "title: ", "title: New "))
+        self.assertEqual(changed["unnamed"], [{"path": "backlog/M1-E02-S02-supplier-spike.md", "lines": [3]}])
+
+    def test_a_requirement_that_cites_the_question_links_a_file(self):
+        row = "A customer cancels a booking up to two hours before the slot."
+        changed, text = self.changed(self.answer("Dark. Changed by the owner on 2026-10-03."),
+                                     edit("docs/prd.md", row, row + " (Q-007)"),
+                                     append("docs/performance.md", "\nSee REQ-BOOK-002.\n"))
+        self.assertEqual(changed, {"answers": ["Q-007"], "unnamed": []})
+        self.assertIn("changed in a section that names none of them: none\n", text)
+
+    def test_a_confirmation_is_not_a_changed_answer(self):
+        def confirm(root: Path) -> None:
+            path = root / "docs/questions.md"
+            text = path.read_text(encoding="utf-8")
+            path.write_text(re.sub(r"Delegated on \d{4}-\d\d-\d\d\.", "Confirmed by the owner on 2026-10-03.", text), encoding="utf-8")
+            assert path.read_text(encoding="utf-8") != text
+        changed, text = self.changed(confirm, append("docs/performance.md", "\nMore.\n"))
+        self.assertEqual(changed, {"answers": [], "unnamed": []})
+        self.assertNotIn("changed", text)
+
+    def test_without_a_commit_or_without_git_nothing_is_said(self):
+        mutations = (self.answer("Dark. Changed by the owner on 2026-10-03."), append("docs/performance.md", "\nMore.\n"))
+        nothing = {"answers": [], "unnamed": []}
+        self.assertEqual(self.changed(*mutations, commit=False)[0], nothing)
+        def lose_git(root: Path) -> None:
+            patch = mock.patch.object(check.subprocess, "run", side_effect=FileNotFoundError)
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.assertEqual(self.changed(*mutations, lose_git)[0], nothing)
+
+    def test_a_failed_comparison_is_not_reported_as_none(self):
+        real = check.git_output
+        with mock.patch.object(check, "git_output", side_effect=lambda root, *args: None if "diff" in args else real(root, *args)):
+            changed, text = self.changed(self.ANSWER)
+        self.assertEqual(changed, {"answers": ["Q-007"], "unnamed": None})
+        self.assertIn("changed in a section that names none of them: unknown, because git could not compare the files\n", text)
+
+    def test_a_new_file_is_listed_by_its_first_line_unless_it_names_the_answer(self):
+        changed, _ = self.changed(self.ANSWER, write("docs/new one.md", "# New\n\n## Look\n\nDark.\n"),
+                                  write("docs/named.md", "# Named\n\n## Look\n\nDark (Q-007).\n"),
+                                  write("docs/staged.md", "# Staged\n\nDark.\n"), self.git("add", "docs/staged.md"))
+        self.assertEqual(changed["unnamed"], [{"path": "docs/new one.md", "lines": [1]}, {"path": "docs/staged.md", "lines": [1]}])
+
+    def test_a_renamed_file_is_compared_with_its_old_version(self):
+        changed, _ = self.changed(self.ANSWER, self.git("mv", "docs/performance.md", "docs/speed and l\u00e4ge.md"),
+                                  append("docs/speed and l\u00e4ge.md", "\nMore.\n"))
+        self.assertEqual(changed["unnamed"], [{"path": "docs/speed and l\u00e4ge.md", "lines": [24]}])
+
+    def test_a_file_renamed_without_git_is_a_new_file(self):
+        changed, _ = self.changed(self.ANSWER, lambda root: (root / "docs/performance.md").rename(root / "docs/speed.md"))
+        self.assertEqual(changed["unnamed"], [{"path": "docs/speed.md", "lines": [1]}])
+
+    def test_a_text_conversion_and_diff_settings_do_not_move_the_lines(self):
+        def convert(root: Path) -> None:
+            with (root / ".git/config").open("a", encoding="utf-8") as config:
+                config.write('[diff "x"]\n\ttextconv = "sed p"\n[diff]\n\tnoprefix = true\n\trenames = false\n[color]\n\tui = always\n')
+            (root / ".git/info").mkdir(exist_ok=True)
+            (root / ".git/info/attributes").write_text("*.md diff=x\n", encoding="utf-8")
+        changed, _ = self.changed(convert, self.ANSWER, append("docs/performance.md", "\nMore.\n"))
+        self.assertEqual(changed, {"answers": ["Q-007"], "unnamed": [{"path": "docs/performance.md", "lines": [24]}]})
+
+    def test_changed_text_that_looks_like_a_diff_header_is_text(self):
+        changed, _ = self.changed(self.ANSWER, append("docs/performance.md", "\n++ b/docs/ux.md\n@@ -1 +1 @@\n"))
+        self.assertEqual(changed["unnamed"], [{"path": "docs/performance.md", "lines": [24, 25]}])
+
+    def test_an_open_question_that_got_an_answer_counts(self):
+        def reply(root: Path) -> None:
+            path = root / "docs/questions.md"
+            text = path.read_text(encoding="utf-8")
+            entry = next(e for e in re.split(r"(?m)^(?=### )", text) if "- Status: open" in e)
+            self.asked = entry[4:9]
+            new = entry.replace("- Status: open", "- Status: answered").rstrip("\n") + "\n- Answer: Yes.\n\n"
+            path.write_text(text.replace(entry, new), encoding="utf-8")
+        changed, _ = self.changed(reply)
+        self.assertEqual(changed["answers"], [self.asked])
+
+    def test_a_project_in_a_subfolder_of_the_repository_is_read(self):
+        with fixture_copy() as root:
+            git = ["git", "-C", str(root.parent), "-c", "user.name=t", "-c", "user.email=t@example.invalid"]
+            for args in (["init", "-q"], ["add", "-A"], ["commit", "-qm", "state"]):
+                subprocess.run([*git, *args], check=True, capture_output=True)
+            self.answer("Dark. Changed by the owner on 2026-10-03.")(root)
+            append("docs/performance.md", "\nMore.\n")(root)
+            report = json.loads(run("status", "--root", root, "--json")[1])
+        self.assertEqual(report["changed"], {"answers": ["Q-007"], "unnamed": [{"path": "docs/performance.md", "lines": [24]}]})
+
+
+class Trace(unittest.TestCase):
+    PRD_ROW = "A customer cancels a booking up to two hours before the slot."
+
+    def test_a_question_and_the_requirements_that_cite_it_are_printed_with_their_lines(self):
+        with fixture_copy() as root:
+            edit("docs/prd.md", self.PRD_ROW, self.PRD_ROW + " (Q-007)")(root)
+            code, out, _ = run("trace", "Q-007", "--root", root)
+        self.assertEqual(code, 0)
+        self.assertEqual(out.splitlines(), [
+            "Q-007",
+            "  backlog/M1-E01-S02-cancel-booking.md:9",
+            "  docs/design-system.md:7",
+            "  docs/prd.md:39",
+            "  docs/ux.md:7",
+            "REQ-BOOK-002 (its requirement cites Q-007)",
+            "  backlog/M1-E01-S02-cancel-booking.md:8,18",
+            "  docs/prd.md:39",
+        ])
+
+    def test_an_id_that_touches_japanese_text_is_a_citation_and_a_reference(self):
+        with fixture_copy() as root:
+            append("docs/api.md", "\nQ-007による。Q-999による。\n")(root)
+            out = run("trace", "Q-007", "--root", root)[1]
+            found = json.loads(run("check", "--root", root, "--json", "--only", "refs")[1])["errors"]
+        self.assertIn("  docs/api.md:", out)
+        self.assertEqual([e["message"] for e in found], ["Q-999 is not a question in docs/questions.md"])
+
+    def test_the_audit_log_is_history_and_the_readme_is_read(self):
+        with fixture_copy() as root:
+            append("docs/audit-log.md", "\nQ-007\n")(root)
+            append("README.md", "\nLook (Q-007).\n")(root)
+            _, out, _ = run("trace", "Q-007", "--root", root, "--json")
+        paths = [place["path"] for place in json.loads(out)["trace"][0]["files"]]
+        self.assertIn("README.md", paths)
+        self.assertNotIn("docs/audit-log.md", paths)
+
+    def test_an_id_or_file_that_does_not_exist_is_a_usage_error(self):
+        with fixture_copy() as root:
+            for args, message in (
+                (("Q-999",), "error: Q-999 is not a question, input, requirement or ADR of this project\n"),
+                (("M1-E01-S02",), "error: M1-E01-S02 is not a question, input, requirement or ADR of this project\n"),
+            ):
+                with self.subTest(args=args):
+                    self.assertEqual(run("trace", *args, "--root", root), (2, "", message))
 
 
 class Index(unittest.TestCase):

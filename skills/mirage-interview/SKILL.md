@@ -47,6 +47,16 @@ Order the branches so answers flow downhill. Start with the PRD (problem, users,
 
 When an answer raises a topic that no planned document holds, do not squeeze it into the nearest one. Propose a project document for it, add it to `documents` when the owner agrees, and run `plan` again.
 
+**Group before you ask.** The owner should answer as few questions as the decisions need, and the documents still need every decision that shapes the product. So group by the document an area belongs to:
+
+- **Does not apply.** Areas that do not apply for the same reason, such as having no server or no accounts, become one question, across documents.
+- **How the team works.** Routine areas of one supporting document (operations, delivery, agent rules, test strategy, privacy) become one question where common practice gives the answer. Its recommendation names each part, so the owner can change one and accept the rest. Five areas is about the most it can carry.
+- **What the product is.** In every other document, neighbouring areas that one decision settles share a question, up to three areas. Do not split one decision to give each area a question, and do not merge separate decisions to save one. The recommendation states every rule, limit and exception it proposes, because requirements and test scenarios come from it.
+
+A decision that is hard to reverse, that changes what users get or that has real alternatives always gets its own question. So does a fact only the owner has, because it stays open when the rest is delegated. Never record a question that collects "other details". Each decision you meet later gets its own.
+
+When the owner changes one part of a grouped answer, change it in place, so every citation still points at it. A delegated question stays `delegated` until the owner has also confirmed the other parts.
+
 For every question:
 
 - Give a recommendation with its reason, drawn from the project's facts and common practice for this kind of product.
@@ -55,8 +65,8 @@ For every question:
 
 Record each question in `docs/questions.md` the moment it is asked. Record its answer the moment the owner gives it. Never hold answers back to write them in one batch at the end. [references/registers.md](references/registers.md) gives the exact entry formats and the rule for choosing the next ID.
 
-- `Covers` lists every area key the question settles. An area may need several questions, and one question may settle several areas.
-- "Not applicable" is an answer. Record it with the reason, and it covers the area.
+- `Covers` lists every area key the question settles. An area may need several questions.
+- "Not applicable" is an answer, with its reason.
 - An answer that needs someone outside the conversation stays open with an `Owner`. Tell the owner they can send such questions out with `/to-questionnaire` in Claude Code or `$to-questionnaire` in Codex.
 
 ## 5. Ask for inputs

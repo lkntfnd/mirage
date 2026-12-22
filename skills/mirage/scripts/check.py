@@ -9,20 +9,22 @@ only, Python 3.9 or newer.
 from __future__ import annotations
 
 import argparse
+import bisect
 import datetime
 import hashlib
 import json
 import os
 import re
 import stat
+import subprocess
 import sys
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Sequence, Tuple, Union
+from typing import Callable, Dict, List, Optional, Sequence, Set, Tuple, Union
 from urllib.parse import unquote
 
-MIRAGE_VERSION = "0.1.0"
+MIRAGE_VERSION = "0.2.0"
 
 GROUPS: Dict[str, Tuple[str, ...]] = {
     "project": ("project-json",),
@@ -57,6 +59,7 @@ DOCS_READY_GROUPS = ("project", "docs", "register", "prd", "refs", "links", "sou
 AUDIT_LOG = "docs/audit-log.md"
 # An entry heading written by mirage-audit, such as `## 2026-10-08 Documents and backlog`.
 AUDIT_ENTRY = re.compile(r"## \d{4}-\d{2}-\d{2} Documents\b")
+BACKLOG_AUDIT_ENTRY = re.compile(r"## \d{4}-\d{2}-\d{2} (?:Backlog|Documents and backlog)\b")
 
 PROJECT_FILE = ".mirage/project.json"
 PROJECT_CATALOG = ".mirage/catalog.json"
@@ -1298,12 +1301,12 @@ def rule_prd(project: Project) -> List[Diagnostic]:
 def reference_kinds(project: Project) -> List[Tuple[re.Pattern, Callable[[str], bool], str]]:
     adrs = set(adr_numbers(project.root))
     return [
-        (re.compile(r"\bREQ-[A-Z][A-Z0-9]{1,7}-\d{3}\b"), lambda ref: ref in project.requirement_ids,
+        (re.compile(r"\bREQ-[A-Z][A-Z0-9]{1,7}-\d{3}\b", re.ASCII), lambda ref: ref in project.requirement_ids,
          f"is not a requirement in {PRD_FILE}"),
-        (re.compile(r"\bQ-\d{3}\b"), lambda ref: ref in project.question_by_id, f"is not a question in {QUESTIONS_FILE}"),
-        (re.compile(r"\bIN-\d{3}\b"), lambda ref: ref in project.input_by_id, f"is not an input in {INPUTS_FILE}"),
-        (re.compile(r"\bADR-\d{4}\b"), lambda ref: ref[4:] in adrs, f"has no file {ADR_DIR}/NNNN-*.md"),
-        (re.compile(r"\bM\d+-E\d{2}-S\d{2}(?:-T\d{2})?\b"), lambda ref: ref in project.items,
+        (re.compile(r"\bQ-\d{3}\b", re.ASCII), lambda ref: ref in project.question_by_id, f"is not a question in {QUESTIONS_FILE}"),
+        (re.compile(r"\bIN-\d{3}\b", re.ASCII), lambda ref: ref in project.input_by_id, f"is not an input in {INPUTS_FILE}"),
+        (re.compile(r"\bADR-\d{4}\b", re.ASCII), lambda ref: ref[4:] in adrs, f"has no file {ADR_DIR}/NNNN-*.md"),
+        (re.compile(r"\bM\d+-E\d{2}-S\d{2}(?:-T\d{2})?\b", re.ASCII), lambda ref: ref in project.items,
          f"has no file in {BACKLOG_DIR}/"),
     ]
 
@@ -2152,6 +2155,138 @@ def render_plan(entries: List[dict], available: List[dict]) -> str:
     return "\n\n".join(blocks)
 
 
+TRACED_ID = re.compile(r"Q-\d{3}|IN-\d{3}|ADR-\d{4}|" + REQ_ID.pattern, re.ASCII)
+
+
+def traced_files(root: Path) -> List[str]:
+    """Files whose text can rest on a decision. The audit log is history, so it is left out."""
+    readme = ["README.md"] if (root / "README.md").is_file() else []
+    return sorted(set(rel for rel in scanned_files(root) if rel != AUDIT_LOG) | set(readme))
+
+
+def cites(ids: Sequence[str]) -> re.Pattern:
+    return re.compile(r"\b(?:" + "|".join(re.escape(ref) for ref in ids) + r")\b", re.ASCII)
+
+
+def trace(project: Project, ids: Sequence[str]) -> List[dict]:
+    """For each ID, then for each requirement whose PRD row cites one, the lines that name it."""
+    texts = {rel: (read_text(project.root / rel) or "").split("\n") for rel in traced_files(project.root)}
+    prd = texts.get(PRD_FILE, [])
+    exists = {ref: known for pattern, known, _ in reference_kinds(project) for ref in ids if pattern.fullmatch(ref)}
+    for ref in ids:
+        if not TRACED_ID.fullmatch(ref) or not exists[ref](ref):
+            raise UsageError(f"{ref} is not a question, input, requirement or ADR of this project")
+    asked = cites(ids)
+    via = [req for req in sorted(project.requirement_ids)
+           if req not in ids and asked.search(prd[project.requirement_ids[req].line - 1])]
+
+    def places(ref: str) -> List[dict]:
+        own = project.question_by_id.get(ref) or project.input_by_id.get(ref)
+        register = QUESTIONS_FILE if ref in project.question_by_id else INPUTS_FILE
+        found = []
+        for rel, lines in texts.items():
+            numbers = [number for number, line in enumerate(lines, 1) if cites([ref]).search(line)
+                       and not (own is not None and rel == register and number == own.line)]
+            if numbers:
+                found.append({"path": rel, "lines": numbers})
+        return found
+
+    return [{"id": ref, "via": None, "files": places(ref)} for ref in ids] + [
+        {"id": req, "via": sorted(set(asked.findall(prd[project.requirement_ids[req].line - 1]))), "files": places(req)}
+        for req in via
+    ]
+
+
+ANSWER_STAMP = re.compile(r"\s*(?:Delegated|Confirmed by the owner|Changed by the owner) on \d{4}-\d{2}-\d{2}\.?")
+
+
+def git_output(root: Path, *args: str) -> Optional[str]:
+    """What git prints, or None without git, a repository or a commit."""
+    try:
+        result = subprocess.run(["git", "--no-optional-locks", "-C", str(root), *args], capture_output=True, timeout=20)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return result.stdout.decode("utf-8", errors="replace") if result.returncode == 0 else None
+
+
+HUNK = re.compile(r"@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
+
+
+def changed_lines(root: Path) -> Optional[Tuple[Dict[str, List[int]], Set[str]]]:
+    """Per file, the lines added or changed since the last commit, and which files are new. A new file has its first line."""
+    diff = git_output(root, "-c", "core.quotePath=false", "diff", "-U0", "-M", "--no-color", "--no-ext-diff",
+                      "--no-textconv", "--relative", "--src-prefix=a/", "--dst-prefix=b/", "HEAD", "--", ".")
+    untracked = git_output(root, "ls-files", "--others", "--exclude-standard", "-z")
+    if diff is None or untracked is None:
+        return None
+    added = {rel for rel in untracked.split("\0") if rel}
+    found = {rel: [1] for rel in added}
+    rel, new, body = "", False, 0
+    for line in diff.split("\n"):
+        hunk = HUNK.match(line)
+        if body and line[:1] in ("+", "-"):
+            body -= 1
+        elif line.startswith("--- "):
+            new = line == "--- /dev/null"
+        elif line.startswith("+++ "):
+            rel = line[len("+++ b/"):].rstrip("\t")
+            if new:
+                added.add(rel)
+        elif hunk:
+            before, start, count = int(hunk[1] or 1), int(hunk[2]), int(hunk[3] or 1)
+            body = before + count
+            found.setdefault(rel, []).extend([1] if new else range(start, start + count))
+    return found, added
+
+
+def section_starts(rel: str, lines: Sequence[str]) -> List[int]:
+    """The line each section starts on. A backlog item is one section, because its frontmatter carries its links."""
+    if rel.startswith(BACKLOG_DIR + "/"):
+        return [1]
+    return [1] + [number for number, line in unfenced(lines) if re.match(r"#{1,6} ", line)]
+
+
+def changed_answers(project: Project) -> Tuple[List[str], Optional[List[dict]]]:
+    """Questions answered differently since the last commit, and changed lines in sections that name none of them.
+
+    The lines are None when git could not list them.
+    """
+    before = git_output(project.root, "show", "--no-textconv", f"HEAD:./{QUESTIONS_FILE}")
+    if before is None:
+        return [], []
+    old = first_by_id(parse_register(QUESTIONS, before)[0])
+    answers = [q.id for q in project.unique_questions if q.id in old and TRACED_ID.fullmatch(q.id)
+               and ANSWER_STAMP.sub("", q.value("Answer")) != ANSWER_STAMP.sub("", old[q.id].value("Answer"))]
+    if not answers:
+        return [], []
+    since = changed_lines(project.root)
+    if since is None:
+        return answers, None
+    changed, added = since
+    named: Dict[str, List[int]] = {}
+    for entry in trace(project, answers):
+        for place in entry["files"]:
+            named.setdefault(place["path"], []).extend(place["lines"])
+    places = []
+    for rel in sorted(set(changed) & set(traced_files(project.root)) - {QUESTIONS_FILE, INPUTS_FILE, "docs/summary.md"}):
+        lines = (read_text(project.root / rel) or "").split("\n")
+        starts = [1] if rel in added else section_starts(rel, lines)
+        linked = {bisect.bisect(starts, number) for number in named.get(rel, [])}
+        left = [number for number in changed[rel] if number <= len(lines) and lines[number - 1].strip()
+                and bisect.bisect(starts, number) not in linked]
+        if left:
+            places.append({"path": rel, "lines": left})
+    return answers, places
+
+
+def render_trace(found: List[dict]) -> str:
+    out: List[str] = []
+    for entry in found:
+        out.append(entry["id"] + (f" (its requirement cites {', '.join(entry['via'])})" if entry["via"] else ""))
+        out += [f"  {place['path']}:{','.join(map(str, place['lines']))}" for place in entry["files"]] or ["  cited nowhere"]
+    return "\n".join(out)
+
+
 def emit_json(data: object) -> None:
     print(json.dumps(data, indent=2, ensure_ascii=False))
 
@@ -2189,6 +2324,95 @@ def open_questions(project: Project) -> List[dict]:
             for q in project.unique_questions if q.status == "open"]
 
 
+def plural(count: int, noun: str) -> str:
+    return f"{count} {noun}{'' if count == 1 else 's'}"
+
+
+def next_phase(project: Project, found: List[Diagnostic], ready_problems: List[Diagnostic]) -> Tuple[Optional[str], str]:
+    """The first phase whose condition holds, and why."""
+    uncovered = [d for d in found if d.code == "coverage-area"]
+    if uncovered:
+        return "mirage-interview", f"{plural(len(uncovered), 'question area')} not covered"
+    unwritten = {d.path for d in found if d.code in ("doc-missing", "doc-placeholder") and d.path != AUDIT_LOG}
+    if unwritten:
+        return "mirage-docs", f"{plural(len(unwritten), 'document')} missing or unfinished"
+    if any(d.code == "prd-empty" for d in ready_problems):
+        return "mirage-docs", "no requirement is in scope"
+    entries = (read_text(project.root / AUDIT_LOG) or "").splitlines()
+    if not any(AUDIT_ENTRY.match(line) for line in entries):
+        return "mirage-audit", "the documents were never audited"
+    planning = [d for d in found if d.code == "coverage-req" or CODES[d.code] == "backlog"]
+    if not ready_problems and not project.items:
+        return "mirage-backlog", "the documentation is sufficient and there is no backlog"
+    if not ready_problems and planning:
+        return "mirage-backlog", f"{plural(len(planning), 'backlog error')}"
+    if found or ready_problems:
+        return "mirage-audit", plural(len(set(found) | set(ready_problems)), "error")
+    if not any(BACKLOG_AUDIT_ENTRY.match(line) for line in entries):
+        return "mirage-audit", "the backlog was never audited"
+    return None, "every phase is done"
+
+
+def status_report(project: Project) -> dict:
+    found = run_check(project, list(GROUPS))
+    ready_problems = docs_ready_problems(project)
+    phase, why = next_phase(project, found, ready_problems)
+    codes = [d.code for d in found]
+    missing = {d.path for d in found if d.code == "doc-missing"}
+    questions = [q.status for q in project.unique_questions]
+    answers, unnamed = changed_answers(project)
+    return {
+        "name": project.facets.name,
+        "next": {"phase": phase, "why": why},
+        "changed": {"answers": answers, "unnamed": unnamed},
+        "documents": {"planned": len(project.plan), "missing": len(missing)},
+        "areas": {"planned": sum(len(doc.kind.areas) for doc in project.plan), "uncovered": codes.count("coverage-area")},
+        "requirements": len(project.requirement_ids),
+        "questions": {"total": len(questions), "open": questions.count("open"), "delegated": questions.count("delegated")},
+        "inputs": {"total": len(project.input_by_id), "missing": [i.status for i in project.unique_inputs].count("missing")},
+        "backlog": {LEVEL_PLURALS[level].lower(): len(project.items_at(level)) for level in LEVELS},
+        "docs_ready": not ready_problems,
+        "errors": {code: codes.count(code) for code in sorted(set(codes))},
+        "ready_now": {lane["lane"]: [entry["id"] for entry in lane["ready_now"]]
+                      for lane in ready_report(project) if lane["ready_now"]},
+    }
+
+
+def render_status(report: dict) -> str:
+    questions, inputs, documents, areas = (report[key] for key in ("questions", "inputs", "documents", "areas"))
+    errors = ", ".join(f"{count} {code}" for code, count in report["errors"].items())
+    ready = "; ".join(f"{lane}: {', '.join(ids)}" for lane, ids in report["ready_now"].items())
+    changed = report["changed"]
+    since = [f"answers changed since the last commit: {', '.join(changed['answers'])}",
+             "changed in a section that names none of them: " + ("unknown, because git could not compare the files"
+                 if changed["unnamed"] is None else "; ".join(
+                     f"{place['path']}:{','.join(map(str, place['lines']))}" for place in changed["unnamed"]) or "none")]
+    return "\n".join([
+        report["name"],
+        f"next: {report['next']['phase'] or 'nothing'} ({report['next']['why']})",
+        *(since if changed["answers"] else []),
+        f"documents: {documents['planned']} planned, {documents['missing']} missing",
+        f"question areas: {areas['planned']} planned, {areas['uncovered']} not covered",
+        f"requirements: {report['requirements']}",
+        f"questions: {questions['total']}, of which {questions['open']} open and {questions['delegated']} delegated",
+        f"inputs: {inputs['total']}, of which {inputs['missing']} missing",
+        "backlog: " + ", ".join(f"{count} {level}" for level, count in report["backlog"].items()),
+        f"docs-ready: {'sufficient' if report['docs_ready'] else 'not sufficient'}",
+        f"check: {errors or 'ok'}",
+        f"ready now: {ready or 'nothing'}",
+    ])
+
+
+def cmd_status(root: Path, args: argparse.Namespace) -> int:
+    if not (root / PROJECT_FILE).exists():
+        report = {"name": None, "next": {"phase": "mirage-interview", "why": f"{PROJECT_FILE} does not exist"}}
+        emit_json(report) if args.json else print(f"next: mirage-interview ({report['next']['why']})")
+        return 0
+    report = status_report(load_project(root))
+    emit_json(report) if args.json else print(render_status(report))
+    return 0
+
+
 def cmd_docs_ready(root: Path, args: argparse.Namespace) -> int:
     project = load_project(root)
     problems = docs_ready_problems(project)
@@ -2211,6 +2435,16 @@ def cmd_plan(root: Path, args: argparse.Namespace) -> int:
         emit_json({"docs": entries, "available": available})
     else:
         print(render_plan(entries, available))
+    return 0
+
+
+def cmd_trace(root: Path, args: argparse.Namespace) -> int:
+    project = load_project(root)
+    found = trace(project, list(dict.fromkeys(args.ids)))
+    if args.json:
+        emit_json({"trace": found})
+    else:
+        print(render_trace(found))
     return 0
 
 
@@ -2287,8 +2521,12 @@ def build_parser() -> argparse.ArgumentParser:
     check = command("check", cmd_check, "Run the rule groups and print every error.")
     check.add_argument("--only", metavar="GROUP[,GROUP]", help=f"groups to run: {', '.join(GROUPS)}")
     check.add_argument("--json", action="store_true")
+    command("status", cmd_status, "Print where the project stands and which phase comes next.").add_argument("--json", action="store_true")
     command("plan", cmd_plan, "Print the planned documents with their areas and inputs.").add_argument("--json", action="store_true")
     command("docs-ready", cmd_docs_ready, "Say whether the documentation is sufficient to plan the backlog.").add_argument("--json", action="store_true")
+    tracer = command("trace", cmd_trace, "Print every line that rests on a question, input, requirement or ADR.")
+    tracer.add_argument("ids", nargs="+", metavar="ID")
+    tracer.add_argument("--json", action="store_true")
     command("ready", cmd_ready, "Print ready, can-become-ready and wrongly-ready items by lane.").add_argument("--json", action="store_true")
     command("index", cmd_index, "Write docs/README.md and backlog/README.md.")
     status = command("set-status", cmd_set_status, "Rewrite the status of one or more backlog items.")

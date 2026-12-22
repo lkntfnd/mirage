@@ -11,8 +11,9 @@ An audit has a scope:
 
 - **Documents.** Run before any task is planned. `mirage-backlog` will not start until this pass is logged.
 - **Backlog.** Run after items are written or changed, and before a milestone starts.
+- **A change.** Run after a changed answer reached the documents and the backlog. Review only the changed lines and what rests on them, and give the reviewer that limit. Report an older problem that the change did not cause, and leave it for the owner, because the owner asked for the change and nothing else.
 
-When the backlog exists, audit both.
+Outside a change, when the backlog exists, audit both.
 
 ## 1. Run the validator
 
@@ -72,7 +73,7 @@ Append an entry to `docs/audit-log.md`, creating the file with an `# Audit log` 
 - Left for the owner: 31 delegated answers to confirm.
 ```
 
-Use the date of the pass, the scope (`Documents`, `Backlog` or `Documents and backlog`), the counts from the Counts table in `docs/README.md` after running `python3 .mirage/check.py index`, never from memory, and the IDs of the questions you added. Write the heading exactly in this form and keep the scope word in English, in every project language. `docs-ready` reads it to know that the documents were audited.
+Use the date of the pass, the scope (`Documents`, `Backlog` or `Documents and backlog`, which a change also uses), the counts `python3 .mirage/check.py status` prints, never from memory, and the IDs of the questions you added. Write the heading exactly in this form and keep the scope word in English, in every project language. `docs-ready` reads it to know that the documents were audited.
 
 ## Finish
 

@@ -274,7 +274,7 @@ class CommandLine(unittest.TestCase):
 
     def test_version(self):
         result = self.cli("version")
-        self.assertEqual((result.returncode, result.stdout), (0, "0.1.0\n"))
+        self.assertEqual((result.returncode, result.stdout), (0, "0.2.0\n"))
 
     def test_check_text_output_and_exit_code(self):
         with fixture_copy() as root:

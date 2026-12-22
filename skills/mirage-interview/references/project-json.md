@@ -4,7 +4,7 @@ This file describes what is being built. It decides every later question and doc
 
 ```json
 {
-  "mirage_version": "0.1.0",
+  "mirage_version": "0.2.0",
   "name": "Fernleaf Tea",
   "language": "en",
   "components": [

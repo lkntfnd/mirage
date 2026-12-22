@@ -102,7 +102,7 @@ Never set `ready` by judgment. The validator rejects a ready item with an unmet 
 
 ## 9. Change the plan without breaking it
 
-- When an answer changed, find the items that cite its question, that carry a requirement citing it, or that use the old answer in their text. Rewrite only those, cite the question where the item uses its answer, and leave a done item as the record of what was built. When done work no longer matches the answer, plan a new item for the difference.
+- When an answer changed, find the items `python3 .mirage/check.py trace <its question ID>` prints, and those that use the old answer in their text. Rewrite only those, cite the question where the item uses its answer, and leave a done item as the record of what was built. When done work no longer matches the answer, plan a new item for the difference.
 - Never renumber or delete an item.
 - Work that moves to another milestone is cancelled with `replaced_by`. A new item under the new milestone names it in `replaces`.
 - Dropped work is `cancelled`, with the reason in its body.
@@ -112,4 +112,4 @@ Never set `ready` by judgment. The validator rejects a ready item with an unmet 
 
 Bring the delivery status and next steps in `docs/summary.md` up to date, because they were written before the backlog existed or changed. Run `python3 .mirage/check.py index`, then `python3 .mirage/check.py check`. Done when `check` reports no errors, including `coverage-req`.
 
-Report per milestone the number of stories and tasks, counted from `backlog/README.md` and never from memory. Give the ready set per lane from `check.py ready`, and the blocked items with what blocks them. Then run `mirage-audit` on the new items. If the owner wants a board view, `mirage-sync` comes after that.
+Report the stories and tasks of each milestone from the tables in `backlog/README.md`, never from memory. Give the ready set per lane from `check.py ready`, and the blocked items with what blocks them. Then run `mirage-audit` on the new items. If the owner wants a board view, `mirage-sync` comes after that.

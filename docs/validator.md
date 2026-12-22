@@ -20,7 +20,7 @@
 - Python 3.9 or newer, standard library only. Use `from __future__ import annotations`, and no `match` statements.
 - One file, `check.py`, plus the data file `catalog.json` beside it. Mirage copies both into a project's `.mirage/` folder.
 - The project root is `--root` when given. Otherwise, when the script's folder is named `.mirage`, the root is that folder's parent. Otherwise it is the current directory.
-- `MIRAGE_VERSION = "0.1.0"` is a constant in the script.
+- `MIRAGE_VERSION = "0.2.0"` is a constant in the script.
 - Exit codes are 0 for success, 1 when `check` finds errors, and 2 for a usage error or an unreadable `project.json` or `catalog.json`.
 
 ## 2. Files it reads
@@ -42,7 +42,7 @@
 
 ```json
 {
-  "mirage_version": "0.1.0",
+  "mirage_version": "0.2.0",
   "name": "Fernleaf Tea",
   "language": "en",
   "components": [
@@ -317,7 +317,7 @@ Status rules:
 
 Group details:
 
-- **refs.** Scan every scanned file outside fenced code blocks for `REQ-…`, `Q-\d{3}`, `IN-\d{3}`, `ADR-\d{4}` and story or task IDs. Each must exist: a requirement in the PRD, a question in the register, an input in the inputs register, a file `docs/adr/NNNN-*.md`, or a backlog file. The scanned files are `docs/**/*.md` except `docs/sources/**`, `backlog/*.md`, `AGENTS.md`, `GLOSSARY.md` and `CONTEXT.md`. Generated files are not scanned by any group, because every ID they hold is checked at its source.
+- **refs.** Scan every scanned file outside fenced code blocks for `REQ-…`, `Q-\d{3}`, `IN-\d{3}`, `ADR-\d{4}` and story or task IDs. An ID ends where its ASCII letters, digits and underscores end, so one that touches Japanese or Chinese text is still read. Each must exist: a requirement in the PRD, a question in the register, an input in the inputs register, a file `docs/adr/NNNN-*.md`, or a backlog file. The scanned files are `docs/**/*.md` except `docs/sources/**`, `backlog/*.md`, `AGENTS.md`, `GLOSSARY.md` and `CONTEXT.md`. Generated files are not scanned by any group, because every ID they hold is checked at its source.
 - **adr-duplicate.** Two files in `docs/adr/` share the same `NNNN` number.
 - **coverage-req.** Every requirement whose scope is not OUT is listed in the `req` of at least one story that is not cancelled and whose release is the same as or earlier than the requirement's.
 - **coverage-area.** Every area of every planned document is named in the `Covers` of at least one question, whatever its status.
@@ -341,8 +341,10 @@ Group details:
 
 ```
 python3 .mirage/check.py check [--only GROUP[,GROUP]] [--json]
+python3 .mirage/check.py status [--json]
 python3 .mirage/check.py plan [--json]
 python3 .mirage/check.py docs-ready [--json]
+python3 .mirage/check.py trace ID [ID ...] [--json]
 python3 .mirage/check.py ready [--json]
 python3 .mirage/check.py index
 python3 .mirage/check.py set-status ID [ID ...] STATUS [--evidence TEXT]
@@ -358,6 +360,50 @@ python3 .mirage/check.py version
 Every command accepts `--root PATH`.
 
 **check.** Prints `path:line: code: message` sorted by path and line, then `ok` or `N errors`. With `--json` it prints `{"errors": [{"path", "line", "code", "message"}]}`.
+
+**status.** Prints where the project stands and which phase comes next. It always exits 0 when it can read the project.
+
+```
+Hollow Lane Cycles
+next: mirage-audit (the backlog was never audited)
+documents: 23 planned, 0 missing
+question areas: 101 planned, 0 not covered
+requirements: 5
+questions: 13, of which 1 open and 2 delegated
+inputs: 3, of which 1 missing
+backlog: 2 milestones, 2 epics, 7 stories, 3 tasks
+docs-ready: sufficient
+check: ok
+ready now: mobile: M1-E01-S02
+```
+
+`check` lists the number of errors per code instead of `ok` when there are any. `next` is the first row that applies:
+
+| Condition | Next |
+|---|---|
+| `.mirage/project.json` does not exist. Only this line is printed. | `mirage-interview` |
+| A question area is not covered | `mirage-interview` |
+| A planned document other than the audit log is missing, or a document holds a placeholder | `mirage-docs` |
+| `docs/prd.md` has no requirement in scope | `mirage-docs` |
+| The audit log is missing or holds no documents entry | `mirage-audit` |
+| `docs-ready` is sufficient, and there is no backlog item, or `check` reports `coverage-req` or a `backlog` group error | `mirage-backlog` |
+| `check` or `docs-ready` reports anything else | `mirage-audit` |
+| The audit log holds no line that starts with `## YYYY-MM-DD Backlog` or `## YYYY-MM-DD Documents and backlog` | `mirage-audit` |
+| None of these | `nothing` |
+
+In a git repository whose last commit holds `docs/questions.md`, two more lines follow `next` when an answer differs from that commit:
+
+```
+answers changed since the last commit: Q-035, Q-039
+changed in a section that names none of them: docs/test-strategy.md:48; docs/cli.md:58
+```
+
+- A question that was open at that commit and has an answer now counts. A new question does not, and neither does a difference only in when an answer was delegated, confirmed or changed. That is recognized by the English wording mirage writes, such as `Delegated on 2026-10-01.`.
+- The second line gives each changed line whose section names neither a changed question nor a requirement citing one. A section runs from one heading to the next. A backlog item is one section, because its frontmatter carries its links. A new file is one section too, and is listed by its first line. A renamed file is compared with its old version when git knows of the rename, and is a new file otherwise. Lines that were only removed, the registers, the summary, ignored files and files `trace` does not read are left out. The line ends in `none` when nothing is left, and in `unknown, because git could not compare the files` when git fails.
+- A line can be listed because it changed for another reason. The lines therefore never change `next`.
+- Without git, a repository or a commit, both lines are left out. The validator never writes to the repository's git data.
+
+It cannot tell whether the documents or the backlog changed since the last audit. With `--json` it prints the same data, where `next` is `{"phase", "why"}`, `phase` is null for `nothing`, and `changed` is `{"answers", "unnamed": [{"path", "lines"}]}`, with `unnamed` null when git could not compare the files.
 
 **plan.** Prints each planned document instance with its key, path, reason, sections and areas. Each area shows `covered` or `uncovered`, and each typical input is listed. The reason is the facet that required it.
 
@@ -389,6 +435,15 @@ With `--json`:
 - In both cases it then prints every open question, as `open: Q-nnn <title> (blocks: <what it blocks, as in the index, or nothing>)`. Open questions never change the exit code.
 
 With `--json` it prints `{"sufficient": true, "errors": [...], "open_questions": [{"id", "title", "blocks"}]}`.
+
+**trace.** Prints every line that names the given questions, inputs, requirements or ADRs. An ID that does not exist is a usage error.
+
+- For each ID it prints the ID, then one `  path:line,line` per file that names it, or `  cited nowhere`. An entry's own heading in its register is left out.
+- It then does the same for every requirement whose PRD row names one of the IDs, as `REQ-PAY-001 (its requirement cites Q-012)`, sorted by ID.
+- It reads the files the `refs` group scans, including fenced code and backlog frontmatter, and the project's `README.md`. It leaves out `docs/audit-log.md`, because that is history.
+- It cannot find a place that uses an answer without naming it.
+
+With `--json` it prints `{"trace": [{"id", "via", "files": [{"path", "lines"}]}]}`, where `via` is null for a given ID.
 
 **ready.** Groups stories and tasks by lane in three lists. Every area in `project.json` is a lane and is printed, even when all three of its lists are empty:
 
@@ -462,5 +517,5 @@ An agent runs the operations, records each result with `sync-record`, then runs 
 
 - A valid fixture project under `tests/fixtures/valid/` passes `check` with no errors. Its facets must plan at least one per-item document, one per-component document and one flag-driven document.
 - For every diagnostic code in section 8, one test copies the fixture into a temporary directory, applies one mutation, and asserts that `check` reports that code and nothing else.
-- Every `when` form, `include`, project-defined documents, and the `ready`, `index`, `set-status`, `sync-plan` and `sync-record` commands, have tests that assert exact output values. Every `project-json` message in section 2 has a test.
+- Every `when` form, `include`, project-defined documents, and the `status`, `trace`, `ready`, `index`, `set-status`, `sync-plan` and `sync-record` commands, have tests that assert exact output values. Every `project-json` message in section 2 has a test.
 - The fixture and every example use invented projects only.

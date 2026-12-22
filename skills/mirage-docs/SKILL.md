@@ -97,15 +97,14 @@ When `CLAUDE.md` does not exist, create it with the single line `@AGENTS.md`. Wh
 
 ## 8. Updating after a change
 
-When answers change, find everything that rests on them. A citation search alone misses places that use an answer without naming its question.
+When answers change, find everything that rests on them.
 
-1. Search `docs`, `backlog`, `AGENTS.md`, `README.md` and the glossary for the changed question IDs, such as `grep -rn "Q-012" docs backlog AGENTS.md README.md`.
-2. Search the same files for the IDs of the requirements that cite those questions.
-3. Search them for the old answer itself: each name, value, flag or path it fixed. Then check the values worked out from it, such as a worked example, a boundary case or a test scenario, because they may not contain the old value.
+1. Run `python3 .mirage/check.py trace <changed IDs>`. A validator without that command is older than this skill, so run `/mirage` first to update it. `trace` prints every line that names a changed question, and every line that names a requirement citing one.
+2. Search `docs`, `backlog`, `AGENTS.md`, `README.md` and the glossary for the old answer itself: each name, value, flag or path it fixed. This finds the places that use the answer without naming it. Then check the values worked out from it, such as a worked example, a boundary case or a test scenario, because they may not contain the old value.
 
-Rewrite only the affected sections of the documents, and cite the question in every section that uses its answer without naming it. Leave everything else as it is. Pass the affected backlog items to `mirage-backlog`, which changes them. Rerun the check for each changed document, and repeat the third search until nothing states the old answer as current. Then bring `docs/summary.md` up to date when it restates something that changed.
+Rewrite only the affected sections, and cite the question where a section uses its answer. Leave everything else as it is. Pass the affected backlog items to `mirage-backlog`. Bring `docs/summary.md` up to date when it restates something that changed.
 
-Before you finish, prove that every change can be traced. List the documents and backlog items you changed, and run `grep -L` on them with each changed question ID and each requirement ID that cites one, such as `grep -L -e Q-012 -e REQ-PAY-001 <changed files>`. Each file it prints uses the answer without saying so. Add the question's ID at the place you changed. The registers, the summary, the audit log and the generated indexes need no citation. Run this again after `mirage-backlog` and `mirage-audit` change files.
+Then run `python3 .mirage/check.py status`. It names the answers that changed since the last commit, and every line that changed in a section naming none of them. A new file that names none is listed by its first line. Add the question's ID to each such line that follows the changed answer, or to its section. Leave a line that changed for another reason. Finish when the old answer is stated nowhere as current and `check` reports nothing for the changed files.
 
 ## Finish
 
