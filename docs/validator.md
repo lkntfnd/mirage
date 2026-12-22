@@ -343,6 +343,7 @@ Group details:
 python3 .mirage/check.py check [--only GROUP[,GROUP]] [--json]
 python3 .mirage/check.py plan [--json]
 python3 .mirage/check.py docs-ready [--json]
+python3 .mirage/check.py trace ID [ID ...] [--uncited FILE ...] [--json]
 python3 .mirage/check.py ready [--json]
 python3 .mirage/check.py index
 python3 .mirage/check.py set-status ID [ID ...] STATUS [--evidence TEXT]
@@ -389,6 +390,15 @@ With `--json`:
 - In both cases it then prints every open question, as `open: Q-nnn <title> (blocks: <what it blocks, as in the index, or nothing>)`. Open questions never change the exit code.
 
 With `--json` it prints `{"sufficient": true, "errors": [...], "open_questions": [{"id", "title", "blocks"}]}`.
+
+**trace.** Prints every line that rests on the given questions, inputs, requirements or ADRs. An ID that does not exist is a usage error.
+
+- For each ID it prints the ID, then one `  path:line,line` per file that names it, or `  cited nowhere`. An entry's own heading in its register is left out.
+- It then does the same for every requirement whose PRD row names one of the IDs, as `REQ-PAY-001 (its requirement cites Q-012)`, sorted by ID.
+- It reads the files the `refs` group scans, including fenced code and backlog frontmatter, and the project's `README.md`. It leaves out `docs/audit-log.md`, because that is history.
+- It cannot find a place that uses an answer without naming it.
+
+With `--uncited` it prints each given file that names none of the IDs or those requirements, then `ok` or `N uncited`, and exits 1 when there is one. The registers, the summary, the audit log and files it does not read are never reported. With `--json` it prints `{"trace": [{"id", "via", "files": [{"path", "lines"}]}]}`, where `via` is null for a given ID.
 
 **ready.** Groups stories and tasks by lane in three lists. Every area in `project.json` is a lane and is printed, even when all three of its lists are empty:
 
@@ -462,5 +472,5 @@ An agent runs the operations, records each result with `sync-record`, then runs 
 
 - A valid fixture project under `tests/fixtures/valid/` passes `check` with no errors. Its facets must plan at least one per-item document, one per-component document and one flag-driven document.
 - For every diagnostic code in section 8, one test copies the fixture into a temporary directory, applies one mutation, and asserts that `check` reports that code and nothing else.
-- Every `when` form, `include`, project-defined documents, and the `ready`, `index`, `set-status`, `sync-plan` and `sync-record` commands, have tests that assert exact output values. Every `project-json` message in section 2 has a test.
+- Every `when` form, `include`, project-defined documents, and the `trace`, `ready`, `index`, `set-status`, `sync-plan` and `sync-record` commands, have tests that assert exact output values. Every `project-json` message in section 2 has a test.
 - The fixture and every example use invented projects only.

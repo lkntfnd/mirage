@@ -47,6 +47,15 @@ Order the branches so answers flow downhill. Start with the PRD (problem, users,
 
 When an answer raises a topic that no planned document holds, do not squeeze it into the nearest one. Propose a project document for it, add it to `documents` when the owner agrees, and run `plan` again.
 
+**Group before you ask.** Before each round, sort the areas it will settle, so the owner answers as few questions as the decisions need:
+
+- Areas that do not apply for the same reason, such as having no server or no accounts, become one question, across documents.
+- Routine areas of one document, where common practice gives the answer and changing it later is cheap, become one question. Its recommendation names each part, so the owner can change one and accept the rest. Five areas is about the most one question can carry and still be read at a glance.
+- A decision gets a question of its own when it is hard to reverse, when it changes what users get or what the project costs, or when real alternatives compete.
+- A fact only the owner has, such as a date, a price or a target number, is never grouped with a decision, because it stays open when the rest is delegated.
+
+When the owner changes one part of a grouped answer, move that part to a new question.
+
 For every question:
 
 - Give a recommendation with its reason, drawn from the project's facts and common practice for this kind of product.
@@ -55,8 +64,8 @@ For every question:
 
 Record each question in `docs/questions.md` the moment it is asked. Record its answer the moment the owner gives it. Never hold answers back to write them in one batch at the end. [references/registers.md](references/registers.md) gives the exact entry formats and the rule for choosing the next ID.
 
-- `Covers` lists every area key the question settles. An area may need several questions, and one question may settle several areas.
-- "Not applicable" is an answer. Record it with the reason, and it covers the area.
+- `Covers` lists every area key the question settles. An area may need several questions.
+- "Not applicable" is an answer, with its reason.
 - An answer that needs someone outside the conversation stays open with an `Owner`. Tell the owner they can send such questions out with `/to-questionnaire` in Claude Code or `$to-questionnaire` in Codex.
 
 ## 5. Ask for inputs

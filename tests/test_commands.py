@@ -10,7 +10,7 @@ from typing import List
 from unittest import mock
 
 from support import (
-    FIXTURE, append, catalog_doc, check, delete, edit, edit_json, facets, fixture_copy, project, run,
+    FIXTURE, REPO, append, catalog_doc, check, delete, edit, edit_json, facets, fixture_copy, project, run,
     synthetic_catalog, write,
 )
 
@@ -311,6 +311,61 @@ Status: in-progress.
 |---|---|---|
 | E01 | Core | draft |
 """
+
+
+class Trace(unittest.TestCase):
+    PRD_ROW = "A customer cancels a booking up to two hours before the slot."
+
+    def test_a_question_and_the_requirements_that_cite_it_are_printed_with_their_lines(self):
+        with fixture_copy() as root:
+            edit("docs/prd.md", self.PRD_ROW, self.PRD_ROW + " (Q-007)")(root)
+            code, out, _ = run("trace", "Q-007", "--root", root)
+        self.assertEqual(code, 0)
+        self.assertEqual(out.splitlines(), [
+            "Q-007",
+            "  backlog/M1-E01-S02-cancel-booking.md:9",
+            "  docs/design-system.md:7",
+            "  docs/prd.md:39",
+            "  docs/ux.md:7",
+            "REQ-BOOK-002 (its requirement cites Q-007)",
+            "  backlog/M1-E01-S02-cancel-booking.md:8,18",
+            "  docs/prd.md:39",
+        ])
+
+    def test_uncited_names_the_files_that_rest_on_nothing_traced(self):
+        with fixture_copy() as root:
+            code, out, _ = run("trace", "Q-007", "--root", root, "--uncited", "docs/performance.md", "docs/ux.md",
+                               root / "docs/api.md")
+        self.assertEqual((code, out), (1, "docs/performance.md: names none of Q-007\n"
+                                          "docs/api.md: names none of Q-007\n2 uncited\n"))
+
+    def test_uncited_follows_a_requirement_and_skips_registers_and_generated_files(self):
+        with fixture_copy() as root:
+            edit("docs/prd.md", self.PRD_ROW, self.PRD_ROW + " (Q-007)")(root)
+            append("docs/performance.md", "\nSee REQ-BOOK-002.\n")(root)
+            result = run("trace", "Q-007", "--root", root, "--uncited", "docs/performance.md", "docs/questions.md",
+                         "docs/inputs.md", "docs/README.md", "docs/summary.md", "docs/audit-log.md", ".mirage/project.json")
+        self.assertEqual(result, (0, "ok\n", ""))
+
+    def test_the_audit_log_is_history_and_the_readme_is_read(self):
+        with fixture_copy() as root:
+            append("docs/audit-log.md", "\nQ-007\n")(root)
+            append("README.md", "\nLook (Q-007).\n")(root)
+            _, out, _ = run("trace", "Q-007", "--root", root, "--json")
+        paths = [place["path"] for place in json.loads(out)["trace"][0]["files"]]
+        self.assertIn("README.md", paths)
+        self.assertNotIn("docs/audit-log.md", paths)
+
+    def test_an_id_or_file_that_does_not_exist_is_a_usage_error(self):
+        with fixture_copy() as root:
+            for args, message in (
+                (("Q-999",), "error: Q-999 is not a question, input, requirement or ADR of this project\n"),
+                (("M1-E01-S02",), "error: M1-E01-S02 is not a question, input, requirement or ADR of this project\n"),
+                (("Q-007", "--uncited", REPO / "README.md"), f"error: {REPO / 'README.md'} is outside the project\n"),
+                (("Q-007", "--uncited", "docs/nope.md"), "error: docs/nope.md does not exist\n"),
+            ):
+                with self.subTest(args=args):
+                    self.assertEqual(run("trace", *args, "--root", root), (2, "", message))
 
 
 class Index(unittest.TestCase):

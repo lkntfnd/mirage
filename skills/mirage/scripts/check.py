@@ -2152,6 +2152,74 @@ def render_plan(entries: List[dict], available: List[dict]) -> str:
     return "\n\n".join(blocks)
 
 
+TRACED_ID = re.compile(r"Q-\d{3}|IN-\d{3}|ADR-\d{4}|" + REQ_ID.pattern)
+
+
+def traced_files(root: Path) -> List[str]:
+    """Files whose text can rest on a decision. The audit log is history, so it is left out."""
+    readme = ["README.md"] if (root / "README.md").is_file() else []
+    return sorted(set(rel for rel in scanned_files(root) if rel != AUDIT_LOG) | set(readme))
+
+
+def cites(ids: Sequence[str]) -> re.Pattern:
+    return re.compile(r"\b(?:" + "|".join(re.escape(ref) for ref in ids) + r")\b")
+
+
+def trace(project: Project, ids: Sequence[str]) -> List[dict]:
+    """For each ID, then for each requirement whose PRD row cites one, the lines that name it."""
+    texts = {rel: (read_text(project.root / rel) or "").split("\n") for rel in traced_files(project.root)}
+    prd = texts.get(PRD_FILE, [])
+    exists = {ref: known for pattern, known, _ in reference_kinds(project) for ref in ids if pattern.fullmatch(ref)}
+    for ref in ids:
+        if not TRACED_ID.fullmatch(ref) or not exists[ref](ref):
+            raise UsageError(f"{ref} is not a question, input, requirement or ADR of this project")
+    asked = cites(ids)
+    via = [req for req in sorted(project.requirement_ids)
+           if req not in ids and asked.search(prd[project.requirement_ids[req].line - 1])]
+
+    def places(ref: str) -> List[dict]:
+        own = project.question_by_id.get(ref) or project.input_by_id.get(ref)
+        register = QUESTIONS_FILE if ref in project.question_by_id else INPUTS_FILE
+        found = []
+        for rel, lines in texts.items():
+            numbers = [number for number, line in enumerate(lines, 1) if cites([ref]).search(line)
+                       and not (own is not None and rel == register and number == own.line)]
+            if numbers:
+                found.append({"path": rel, "lines": numbers})
+        return found
+
+    return [{"id": ref, "via": None, "files": places(ref)} for ref in ids] + [
+        {"id": req, "via": sorted(set(asked.findall(prd[project.requirement_ids[req].line - 1]))), "files": places(req)}
+        for req in via
+    ]
+
+
+def uncited(project: Project, found: List[dict], paths: Sequence[str]) -> List[str]:
+    """The given documents and items that name none of the traced IDs."""
+    named = {entry["path"] for traced in found for entry in traced["files"]}
+    traced = set(traced_files(project.root)) - {QUESTIONS_FILE, INPUTS_FILE, "docs/summary.md"}
+    wanted = []
+    for path in dict.fromkeys(paths):
+        full = (project.root / path).resolve()
+        if not full.exists():
+            raise UsageError(f"{path} does not exist")
+        try:
+            rel = full.relative_to(project.root.resolve()).as_posix()
+        except ValueError:
+            raise UsageError(f"{path} is outside the project") from None
+        if rel in traced and rel not in named:
+            wanted.append(rel)
+    return wanted
+
+
+def render_trace(found: List[dict]) -> str:
+    out: List[str] = []
+    for entry in found:
+        out.append(entry["id"] + (f" (its requirement cites {', '.join(entry['via'])})" if entry["via"] else ""))
+        out += [f"  {place['path']}:{','.join(map(str, place['lines']))}" for place in entry["files"]] or ["  cited nowhere"]
+    return "\n".join(out)
+
+
 def emit_json(data: object) -> None:
     print(json.dumps(data, indent=2, ensure_ascii=False))
 
@@ -2211,6 +2279,22 @@ def cmd_plan(root: Path, args: argparse.Namespace) -> int:
         emit_json({"docs": entries, "available": available})
     else:
         print(render_plan(entries, available))
+    return 0
+
+
+def cmd_trace(root: Path, args: argparse.Namespace) -> int:
+    project = load_project(root)
+    found = trace(project, list(dict.fromkeys(args.ids)))
+    if args.uncited is not None:
+        missing = uncited(project, found, args.uncited)
+        for path in missing:
+            print(f"{path}: names none of {', '.join(entry['id'] for entry in found)}")
+        print("ok" if not missing else f"{len(missing)} uncited")
+        return 1 if missing else 0
+    if args.json:
+        emit_json({"trace": found})
+    else:
+        print(render_trace(found))
     return 0
 
 
@@ -2289,6 +2373,10 @@ def build_parser() -> argparse.ArgumentParser:
     check.add_argument("--json", action="store_true")
     command("plan", cmd_plan, "Print the planned documents with their areas and inputs.").add_argument("--json", action="store_true")
     command("docs-ready", cmd_docs_ready, "Say whether the documentation is sufficient to plan the backlog.").add_argument("--json", action="store_true")
+    tracer = command("trace", cmd_trace, "Print every line that rests on a question, input, requirement or ADR.")
+    tracer.add_argument("ids", nargs="+", metavar="ID")
+    tracer.add_argument("--uncited", nargs="+", metavar="FILE", help="print the given files that name none of the traced IDs")
+    tracer.add_argument("--json", action="store_true")
     command("ready", cmd_ready, "Print ready, can-become-ready and wrongly-ready items by lane.").add_argument("--json", action="store_true")
     command("index", cmd_index, "Write docs/README.md and backlog/README.md.")
     status = command("set-status", cmd_set_status, "Rewrite the status of one or more backlog items.")
