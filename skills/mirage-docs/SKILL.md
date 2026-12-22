@@ -105,6 +105,8 @@ When answers change, find everything that rests on them. A citation search alone
 
 Rewrite only the affected sections of the documents, and cite the question in every section that uses its answer without naming it. Leave everything else as it is. Pass the affected backlog items to `mirage-backlog`, which changes them. Rerun the check for each changed document, and repeat the third search until nothing states the old answer as current. Then bring `docs/summary.md` up to date when it restates something that changed.
 
+Before you finish, prove that every change can be traced. List the documents and backlog items you changed, and run `grep -L` on them with each changed question ID and each requirement ID that cites one, such as `grep -L -e Q-012 -e REQ-PAY-001 <changed files>`. Each file it prints uses the answer without saying so. Add the question's ID at the place you changed. The registers, the summary, the audit log and the generated indexes need no citation. Run this again after `mirage-backlog` and `mirage-audit` change files.
+
 ## Finish
 
 Run `python3 .mirage/check.py index`, then `python3 .mirage/check.py docs-ready`.
