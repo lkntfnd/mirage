@@ -72,7 +72,7 @@ Append an entry to `docs/audit-log.md`, creating the file with an `# Audit log` 
 - Left for the owner: 31 delegated answers to confirm.
 ```
 
-Use the date of the pass, the scope (`Documents`, `Backlog` or `Documents and backlog`), real counts and the IDs of the questions you added. Write the heading exactly in this form and keep the scope word in English, in every project language. `docs-ready` reads it to know that the documents were audited.
+Use the date of the pass, the scope (`Documents`, `Backlog` or `Documents and backlog`), the counts from the Counts table in `docs/README.md` after running `python3 .mirage/check.py index`, never from memory, and the IDs of the questions you added. Write the heading exactly in this form and keep the scope word in English, in every project language. `docs-ready` reads it to know that the documents were audited.
 
 ## Finish
 
