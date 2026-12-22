@@ -26,7 +26,7 @@ Before the first documents audit, `doc-missing` for `docs/audit-log.md` is expec
 
 ## 2. Review in a fresh context
 
-Dispatch a read-only sub-agent with a fresh context, if your environment offers one. If it does not, run the review yourself after re-reading every file from disk. Give the reviewer the project root and the checks for the scope. It reports each finding with file, line, the check it fails and the evidence.
+Dispatch a read-only sub-agent with a fresh context whenever your environment offers one. A pass over a small change is no exception, because you wrote the change. Only when no sub-agent is available, run the review yourself after re-reading every file from disk. Give the reviewer the project root and the checks for the scope. It reports each finding with file, line, the check it fails and the evidence.
 
 Checks on the documents:
 
@@ -72,7 +72,7 @@ Append an entry to `docs/audit-log.md`, creating the file with an `# Audit log` 
 - Left for the owner: 31 delegated answers to confirm.
 ```
 
-Use the date of the pass, the scope (`Documents`, `Backlog` or `Documents and backlog`), real counts and the IDs of the questions you added. Write the heading exactly in this form and keep the scope word in English, in every project language. `docs-ready` reads it to know that the documents were audited.
+Use the date of the pass, the scope (`Documents`, `Backlog` or `Documents and backlog`), the counts from the Counts table in `docs/README.md` after running `python3 .mirage/check.py index`, never from memory, and the IDs of the questions you added. Write the heading exactly in this form and keep the scope word in English, in every project language. `docs-ready` reads it to know that the documents were audited.
 
 ## Finish
 

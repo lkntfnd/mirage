@@ -26,7 +26,9 @@ Done when both skills are available.
 The validator lives in the project so the project's CI can run it without mirage installed.
 
 - If `.mirage/check.py` is absent, create `.mirage/` and copy `scripts/check.py` and `scripts/catalog.json` from this skill's folder into it.
-- If it is present, compare it with this skill's copy, by `MIRAGE_VERSION` and then by content. When this skill's copy is newer, or is the same version with different content, tell the owner, and copy both files over when the owner agrees. Updating changes files in their repository. A newer validator can report things the older one accepted, so run `python3 .mirage/check.py check` after an update and fix what it reports first.
+- If it is present, compare it with this skill's copy, by `MIRAGE_VERSION` and then by content. Compare the content with one plain `cmp` command that holds full paths. When that is refused, read the `MIRAGE_VERSION` line in both files, tell the owner that only the versions were compared, and go on. When this skill's copy is newer, or is the same version with different content, tell the owner, and copy both files over when the owner agrees. Updating changes files in their repository. A newer validator can report things the older one accepted, so run `python3 .mirage/check.py check` after an update and fix what it reports first.
+
+Copy with one plain command that holds full paths, no variables and nothing else. This skill's folder is outside the project, so the agent's permission system may ask the owner to approve it. Say first that the command copies mirage's validator into the project. When it is refused and nobody can approve it, such as in a non-interactive run, give the owner the exact command to run and stop. Never retype the files, because a copy that differs silently is a validator nobody can trust.
 
 Every later step runs the validator as `python3 .mirage/check.py <command>` from the project root. Python 3.9 or newer is required.
 
