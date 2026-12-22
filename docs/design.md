@@ -320,7 +320,7 @@ What these runs do not prove:
 
 ### Live sync of 2026-12-22
 
-The `csv-cli` backlog was synced to GitHub Issues in a private throwaway repository owned by a personal account. Fresh agents followed the skill, and a separate comparison of the files with the live issues found no difference.
+The `csv-cli` backlog was synced to GitHub Issues in a private throwaway repository owned by a personal account. Fresh agents followed the skill, on commit `1299178` for the first sync, `761d434` for the second and `45e46d9` for the third, and a separate comparison of the files with the live issues found no difference.
 
 | Run | What it proved |
 |---|---|
@@ -346,4 +346,4 @@ Each step ends with a check that proves it.
 | Tracker adapters for Plane, Jira, GitHub Issues and Linear | a sync against a throwaway project in each tracker | GitHub Issues proven on 2026-12-22. Plane, Jira and Linear written, not yet run against a live tracker |
 | All four evaluations | `evals/check_eval.py` | passed on 2026-10-08 and 2026-10-09, and `csv-cli` and `booking-app` again through the installed plugin on 2026-12-22, with the limits listed in section 11 |
 | Install from the marketplace | a clean configuration directory, where mirage and its dependency load | done on 2026-12-22 |
-| Release 0.1.0 | the evaluations through the installed plugin and `/mirage`, and one sync against a live tracker | proven on 2026-12-22. The tag and the publication wait for the owner |
+| Release 0.1.0 | `csv-cli` and `booking-app` through the installed plugin and `/mirage`, and one sync against a live tracker | done on 2026-12-22, on GitHub Issues. `corporate-website` and `hardware-kit` have not run through the plugin |

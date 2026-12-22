@@ -32,7 +32,7 @@ The decision became rules and requirements, and the requirements became a story 
 
 Then run `/mirage` in your project. [Installation details](#install) cover Codex and other agents.
 
-> **Status: pre-release.** What has been proven, and what has not, is in [docs/design.md](docs/design.md) section 11. Sync has run against live GitHub Issues. The Plane, Jira and Linear adapters follow each vendor's documentation and have not run against a live tracker, so try them on a test project first.
+> **Status: 0.1.0, the first version.** What has been proven, and what has not, is in [docs/design.md](docs/design.md) section 11. Sync has run against live GitHub Issues. The Plane, Jira and Linear adapters follow each vendor's documentation and have not run against a live tracker, so try them on a test project first.
 
 ## Everything is local first
 

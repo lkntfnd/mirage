@@ -2,7 +2,7 @@
 
 Mirage's plugin, its validator and its vendored copy in a project share one version. This file lists what changed for the people who use them.
 
-## 0.1.0 (unreleased)
+## 0.1.0
 
 The first release.
 
@@ -35,7 +35,9 @@ The first release.
 ### Not proven yet
 
 - Sync has run against live GitHub Issues only. The Plane, Jira and Linear adapters have not run against a live tracker.
-- Two of the four evaluations, `corporate-website` and `hardware-kit`, have not run through the installed plugin.
+- Two of the four evaluations, `corporate-website` and `hardware-kit`, have not run through the installed plugin. The two that did ran before the last changes to how mirage handles change requests, which the second pass covered.
+- The GitHub sync has not been tried with finished items that carry evidence, estimates, due dates, removed blockers or deleted files.
+- The skills install for Codex, and no Codex session has run them.
 
 ### Upgrading from the pre-release
 

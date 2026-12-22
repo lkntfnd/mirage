@@ -2,7 +2,7 @@
 
 Status: recommendation of 2026-12-22, waiting for the owner. Nothing here is implemented. Accepted items go after 0.1.0.
 
-A candidate is accepted only when it solves a problem seen in a run, serves mirage's one job, can be proved by a test or an evaluation, needs no new dependency, contradicts no ADR, does not lengthen the owner's default path, and is not better solved by removing something. The evidence is the `csv-cli` and `booking-app` runs of 2026-12-22, described in section 11 of the [design](design.md).
+A candidate is accepted only when it solves a problem seen in a run, serves mirage's one job, can be proved by a test or an evaluation, needs no new dependency, contradicts no ADR, does not lengthen the owner's default path, and is not better solved by removing something. The evidence is the `csv-cli` and `booking-app` runs of 2026-12-22. Section 11 of the [design](design.md) describes the runs. The counts below come from their registers and audit logs, which are not kept in this repository.
 
 ## Recommended, in order
 
