@@ -104,7 +104,7 @@ When answers change, find everything that rests on them.
 
 Rewrite only the affected sections, and cite the question where a section uses its answer. Leave everything else as it is. Pass the affected backlog items to `mirage-backlog`. Bring `docs/summary.md` up to date when it restates something that changed.
 
-Then run `python3 .mirage/check.py status`. It names the answers that changed since the last commit, and every line that changed in a section naming none of them. Add the question's ID to each such line that follows the changed answer, or to its section. Leave a line that changed for another reason. Finish when the old answer is stated nowhere as current and `check` reports nothing for the changed files.
+Then run `python3 .mirage/check.py status`. It names the answers that changed since the last commit, and every line that changed in a section naming none of them. A new file that names none is listed by its first line. Add the question's ID to each such line that follows the changed answer, or to its section. Leave a line that changed for another reason. Finish when the old answer is stated nowhere as current and `check` reports nothing for the changed files.
 
 ## Finish
 

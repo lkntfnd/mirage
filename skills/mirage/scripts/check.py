@@ -21,7 +21,7 @@ import sys
 import tempfile
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Sequence, Tuple, Union
+from typing import Callable, Dict, List, Optional, Sequence, Set, Tuple, Union
 from urllib.parse import unquote
 
 MIRAGE_VERSION = "0.2.0"
@@ -2155,7 +2155,7 @@ def render_plan(entries: List[dict], available: List[dict]) -> str:
     return "\n\n".join(blocks)
 
 
-TRACED_ID = re.compile(r"Q-\d{3}|IN-\d{3}|ADR-\d{4}|" + REQ_ID.pattern)
+TRACED_ID = re.compile(r"Q-\d{3}|IN-\d{3}|ADR-\d{4}|" + REQ_ID.pattern, re.ASCII)
 
 
 def traced_files(root: Path) -> List[str]:
@@ -2203,13 +2203,40 @@ ANSWER_STAMP = re.compile(r"\s*(?:Delegated|Confirmed by the owner|Changed by th
 def git_output(root: Path, *args: str) -> Optional[str]:
     """What git prints, or None without git, a repository or a commit."""
     try:
-        result = subprocess.run(["git", "-C", str(root), *args], capture_output=True, timeout=20)
+        result = subprocess.run(["git", "--no-optional-locks", "-C", str(root), *args], capture_output=True, timeout=20)
     except (OSError, subprocess.TimeoutExpired):
         return None
     return result.stdout.decode("utf-8", errors="replace") if result.returncode == 0 else None
 
 
-HUNK = re.compile(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@", re.M)
+HUNK = re.compile(r"@@ -\d+(?:,(\d+))? \+(\d+)(?:,(\d+))? @@")
+
+
+def changed_lines(root: Path) -> Optional[Tuple[Dict[str, List[int]], Set[str]]]:
+    """Per file, the lines added or changed since the last commit, and which files are new. A new file has its first line."""
+    diff = git_output(root, "-c", "core.quotePath=false", "diff", "-U0", "-M", "--no-color", "--no-ext-diff",
+                      "--no-textconv", "--relative", "--src-prefix=a/", "--dst-prefix=b/", "HEAD", "--", ".")
+    untracked = git_output(root, "ls-files", "--others", "--exclude-standard", "-z")
+    if diff is None or untracked is None:
+        return None
+    added = {rel for rel in untracked.split("\0") if rel}
+    found = {rel: [1] for rel in added}
+    rel, new, body = "", False, 0
+    for line in diff.split("\n"):
+        hunk = HUNK.match(line)
+        if body and line[:1] in ("+", "-"):
+            body -= 1
+        elif line.startswith("--- "):
+            new = line == "--- /dev/null"
+        elif line.startswith("+++ "):
+            rel = line[len("+++ b/"):].rstrip("\t")
+            if new:
+                added.add(rel)
+        elif hunk:
+            before, start, count = int(hunk[1] or 1), int(hunk[2]), int(hunk[3] or 1)
+            body = before + count
+            found.setdefault(rel, []).extend([1] if new else range(start, start + count))
+    return found, added
 
 
 def section_starts(rel: str, lines: Sequence[str]) -> List[int]:
@@ -2219,35 +2246,37 @@ def section_starts(rel: str, lines: Sequence[str]) -> List[int]:
     return [1] + [number for number, line in unfenced(lines) if re.match(r"#{1,6} ", line)]
 
 
-def unnamed_changes(root: Path, rel: str, named: Sequence[int]) -> List[int]:
-    """Lines changed since the last commit whose section has no line among those that name a changed answer."""
-    lines = (read_text(root / rel) or "").split("\n")
-    starts = section_starts(rel, lines)
-    linked = {bisect.bisect(starts, number) for number in named}
-    diff = git_output(root, "diff", "-U0", "--no-color", "--no-ext-diff", "HEAD", "--", rel) or ""
-    changed = [number for start, count in HUNK.findall(diff) for number in range(int(start), int(start) + int(count or 1))]
-    return [number for number in changed if lines[number - 1].strip() and bisect.bisect(starts, number) not in linked]
+def changed_answers(project: Project) -> Tuple[List[str], Optional[List[dict]]]:
+    """Questions answered differently since the last commit, and changed lines in sections that name none of them.
 
-
-def changed_answers(project: Project) -> Tuple[List[str], List[dict]]:
-    """Questions answered differently since the last commit, and changed lines in sections that name none of them."""
-    before = git_output(project.root, "show", f"HEAD:./{QUESTIONS_FILE}")
-    names = git_output(project.root, "diff", "--name-only", "--relative", "--diff-filter=M", "-z", "HEAD")
-    if before is None or names is None:
+    The lines are None when git could not list them.
+    """
+    before = git_output(project.root, "show", "--no-textconv", f"HEAD:./{QUESTIONS_FILE}")
+    if before is None:
         return [], []
     old = first_by_id(parse_register(QUESTIONS, before)[0])
-    answers = [q.id for q in project.unique_questions if q.id in old
+    answers = [q.id for q in project.unique_questions if q.id in old and TRACED_ID.fullmatch(q.id)
                and ANSWER_STAMP.sub("", q.value("Answer")) != ANSWER_STAMP.sub("", old[q.id].value("Answer"))]
     if not answers:
         return [], []
+    since = changed_lines(project.root)
+    if since is None:
+        return answers, None
+    changed, added = since
     named: Dict[str, List[int]] = {}
     for entry in trace(project, answers):
         for place in entry["files"]:
             named.setdefault(place["path"], []).extend(place["lines"])
-    follows = set(traced_files(project.root)) - {QUESTIONS_FILE, INPUTS_FILE, "docs/summary.md"}
-    places = [{"path": rel, "lines": unnamed_changes(project.root, rel, named.get(rel, []))}
-              for rel in sorted(names.split("\0")) if rel in follows]
-    return answers, [place for place in places if place["lines"]]
+    places = []
+    for rel in sorted(set(changed) & set(traced_files(project.root)) - {QUESTIONS_FILE, INPUTS_FILE, "docs/summary.md"}):
+        lines = (read_text(project.root / rel) or "").split("\n")
+        starts = [1] if rel in added else section_starts(rel, lines)
+        linked = {bisect.bisect(starts, number) for number in named.get(rel, [])}
+        left = [number for number in changed[rel] if number <= len(lines) and lines[number - 1].strip()
+                and bisect.bisect(starts, number) not in linked]
+        if left:
+            places.append({"path": rel, "lines": left})
+    return answers, places
 
 
 def render_trace(found: List[dict]) -> str:
@@ -2355,8 +2384,9 @@ def render_status(report: dict) -> str:
     ready = "; ".join(f"{lane}: {', '.join(ids)}" for lane, ids in report["ready_now"].items())
     changed = report["changed"]
     since = [f"answers changed since the last commit: {', '.join(changed['answers'])}",
-             "changed in a section that names none of them: " + ("; ".join(
-                 f"{place['path']}:{','.join(map(str, place['lines']))}" for place in changed["unnamed"]) or "none")]
+             "changed in a section that names none of them: " + ("unknown, because git could not compare the files"
+                 if changed["unnamed"] is None else "; ".join(
+                     f"{place['path']}:{','.join(map(str, place['lines']))}" for place in changed["unnamed"]) or "none")]
     return "\n".join([
         report["name"],
         f"next: {report['next']['phase'] or 'nothing'} ({report['next']['why']})",

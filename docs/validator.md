@@ -398,12 +398,12 @@ answers changed since the last commit: Q-035, Q-039
 changed in a section that names none of them: docs/test-strategy.md:48; docs/cli.md:58
 ```
 
-- A difference only in when an answer was delegated, confirmed or changed does not count, and neither does a new question.
-- The second line gives each changed line whose section names neither a changed question nor a requirement citing one. A section runs from one heading to the next. A backlog item is one section, because its frontmatter carries its links. Lines that were only removed, the registers, the summary, new files and files `trace` does not read are left out. The line ends in `none` when nothing is left.
+- A question that was open at that commit and has an answer now counts. A new question does not, and neither does a difference only in when an answer was delegated, confirmed or changed. That is recognized by the English wording mirage writes, such as `Delegated on 2026-10-01.`.
+- The second line gives each changed line whose section names neither a changed question nor a requirement citing one. A section runs from one heading to the next. A backlog item is one section, because its frontmatter carries its links. A new file is one section too, and is listed by its first line. A renamed file is compared with its old version when git knows of the rename, and is a new file otherwise. Lines that were only removed, the registers, the summary, ignored files and files `trace` does not read are left out. The line ends in `none` when nothing is left, and in `unknown, because git could not compare the files` when git fails.
 - A line can be listed because it changed for another reason. The lines therefore never change `next`.
-- Without git, a repository or a commit, both lines are left out. The validator only reads from git.
+- Without git, a repository or a commit, both lines are left out. The validator never writes to the repository's git data.
 
-It cannot tell whether the documents or the backlog changed since the last audit. With `--json` it prints the same data, where `next` is `{"phase", "why"}`, `phase` is null for `nothing`, and `changed` is `{"answers", "unnamed": [{"path", "lines"}]}`.
+It cannot tell whether the documents or the backlog changed since the last audit. With `--json` it prints the same data, where `next` is `{"phase", "why"}`, `phase` is null for `nothing`, and `changed` is `{"answers", "unnamed": [{"path", "lines"}]}`, with `unnamed` null when git could not compare the files.
 
 **plan.** Prints each planned document instance with its key, path, reason, sections and areas. Each area shows `covered` or `uncovered`, and each typical input is listed. The reason is the facet that required it.
 

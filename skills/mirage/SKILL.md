@@ -30,7 +30,7 @@ The validator lives in the project so the project's CI can run it without mirage
 
 Copy with one plain command that holds full paths, no variables and nothing else. This skill's folder is outside the project, so the agent's permission system may ask the owner to approve it. Say first that the command copies mirage's validator into the project. When it is refused and nobody can approve it, such as in a non-interactive run, give the owner the exact command to run and stop. Never retype the files, because a copy that differs silently is a validator nobody can trust.
 
-The same holds for an update. The phases use commands that an older validator does not have, so run no phase until the project has this skill's version. When the owner declines the update, say that a changed answer cannot be traced, and continue only if the owner still wants to.
+The same holds for an update. The phases use commands that an older validator does not have, so ask about the update and wait for the answer before any phase. Run a phase on an older validator only when the owner has declined the update, has heard that a changed answer cannot be traced, and still wants to go on.
 
 Every later step runs the validator as `python3 .mirage/check.py <command>` from the project root. Python 3.9 or newer is required.
 

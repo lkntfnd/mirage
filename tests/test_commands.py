@@ -421,10 +421,16 @@ class ChangedAnswers(unittest.TestCase):
             path.write_text(head + "### Q-007 " + re.sub(r"- Answer: .*", f"- Answer: {text}", entry, count=1), encoding="utf-8")
         return apply
 
+    ANSWER = staticmethod(lambda root: ChangedAnswers.answer("Dark. Changed by the owner on 2026-10-03.")(root))
+
+    @staticmethod
+    def git(*args):
+        return lambda root: subprocess.run(["git", "-C", str(root), *args], check=True, capture_output=True)
+
     def test_a_changed_file_that_names_nothing_is_listed(self):
         changed, text = self.changed(self.answer("Dark. Changed by the owner on 2026-10-03."),
                                      append("docs/performance.md", "\nMore.\n"), append("docs/ux.md", "\nMore.\n"),
-                                     append("docs/summary.md", "\nMore.\n"), write("docs/new.md", "New.\n"))
+                                     append("docs/summary.md", "\nMore.\n"))
         self.assertEqual(changed, {"answers": ["Q-007"], "unnamed": [
             {"path": "docs/performance.md", "lines": [24]}, {"path": "docs/ux.md", "lines": [39]}]})
         self.assertEqual(text.splitlines()[2:4], ["answers changed since the last commit: Q-007",
@@ -465,8 +471,57 @@ class ChangedAnswers(unittest.TestCase):
         mutations = (self.answer("Dark. Changed by the owner on 2026-10-03."), append("docs/performance.md", "\nMore.\n"))
         nothing = {"answers": [], "unnamed": []}
         self.assertEqual(self.changed(*mutations, commit=False)[0], nothing)
-        with mock.patch.object(check.subprocess, "run", side_effect=FileNotFoundError):
-            self.assertEqual(self.changed(*mutations, commit=False)[0], nothing)
+        def lose_git(root: Path) -> None:
+            patch = mock.patch.object(check.subprocess, "run", side_effect=FileNotFoundError)
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.assertEqual(self.changed(*mutations, lose_git)[0], nothing)
+
+    def test_a_failed_comparison_is_not_reported_as_none(self):
+        real = check.git_output
+        with mock.patch.object(check, "git_output", side_effect=lambda root, *args: None if "diff" in args else real(root, *args)):
+            changed, text = self.changed(self.ANSWER)
+        self.assertEqual(changed, {"answers": ["Q-007"], "unnamed": None})
+        self.assertIn("changed in a section that names none of them: unknown, because git could not compare the files\n", text)
+
+    def test_a_new_file_is_listed_by_its_first_line_unless_it_names_the_answer(self):
+        changed, _ = self.changed(self.ANSWER, write("docs/new one.md", "# New\n\n## Look\n\nDark.\n"),
+                                  write("docs/named.md", "# Named\n\n## Look\n\nDark (Q-007).\n"),
+                                  write("docs/staged.md", "# Staged\n\nDark.\n"), self.git("add", "docs/staged.md"))
+        self.assertEqual(changed["unnamed"], [{"path": "docs/new one.md", "lines": [1]}, {"path": "docs/staged.md", "lines": [1]}])
+
+    def test_a_renamed_file_is_compared_with_its_old_version(self):
+        changed, _ = self.changed(self.ANSWER, self.git("mv", "docs/performance.md", "docs/speed and l\u00e4ge.md"),
+                                  append("docs/speed and l\u00e4ge.md", "\nMore.\n"))
+        self.assertEqual(changed["unnamed"], [{"path": "docs/speed and l\u00e4ge.md", "lines": [24]}])
+
+    def test_a_file_renamed_without_git_is_a_new_file(self):
+        changed, _ = self.changed(self.ANSWER, lambda root: (root / "docs/performance.md").rename(root / "docs/speed.md"))
+        self.assertEqual(changed["unnamed"], [{"path": "docs/speed.md", "lines": [1]}])
+
+    def test_a_text_conversion_and_diff_settings_do_not_move_the_lines(self):
+        def convert(root: Path) -> None:
+            with (root / ".git/config").open("a", encoding="utf-8") as config:
+                config.write('[diff "x"]\n\ttextconv = "sed p"\n[diff]\n\tnoprefix = true\n\trenames = false\n[color]\n\tui = always\n')
+            (root / ".git/info").mkdir(exist_ok=True)
+            (root / ".git/info/attributes").write_text("*.md diff=x\n", encoding="utf-8")
+        changed, _ = self.changed(convert, self.ANSWER, append("docs/performance.md", "\nMore.\n"))
+        self.assertEqual(changed, {"answers": ["Q-007"], "unnamed": [{"path": "docs/performance.md", "lines": [24]}]})
+
+    def test_changed_text_that_looks_like_a_diff_header_is_text(self):
+        changed, _ = self.changed(self.ANSWER, append("docs/performance.md", "\n++ b/docs/ux.md\n@@ -1 +1 @@\n"))
+        self.assertEqual(changed["unnamed"], [{"path": "docs/performance.md", "lines": [24, 25]}])
+
+    def test_an_open_question_that_got_an_answer_counts(self):
+        def reply(root: Path) -> None:
+            path = root / "docs/questions.md"
+            text = path.read_text(encoding="utf-8")
+            entry = next(e for e in re.split(r"(?m)^(?=### )", text) if "- Status: open" in e)
+            self.asked = entry[4:9]
+            new = entry.replace("- Status: open", "- Status: answered").rstrip("\n") + "\n- Answer: Yes.\n\n"
+            path.write_text(text.replace(entry, new), encoding="utf-8")
+        changed, _ = self.changed(reply)
+        self.assertEqual(changed["answers"], [self.asked])
 
     def test_a_project_in_a_subfolder_of_the_repository_is_read(self):
         with fixture_copy() as root:
