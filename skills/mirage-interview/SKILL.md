@@ -51,7 +51,7 @@ When an answer raises a topic that no planned document holds, do not squeeze it 
 
 - **Does not apply.** Areas that do not apply for the same reason, such as having no server or no accounts, become one question, across documents.
 - **How the team works.** Routine areas of one supporting document (operations, delivery, agent rules, test strategy, privacy) become one question where common practice gives the answer. Its recommendation names each part, so the owner can change one and accept the rest. Five areas is about the most it can carry.
-- **What the product is.** Each area of every other document gets a question of its own: the PRD, architecture, security, each component's documents, formats, rule sets, integrations and the project's own documents. Requirements and test scenarios come from these answers, so a merged question makes thin documents.
+- **What the product is.** In every other document, neighbouring areas that one decision settles share a question, up to three areas. Do not split one decision to give each area a question, and do not merge separate decisions to save one. The recommendation states every rule, limit and exception it proposes, because requirements and test scenarios come from it.
 
 A decision that is hard to reverse, that changes what users get or that has real alternatives always gets its own question. So does a fact only the owner has, because it stays open when the rest is delegated. Never record a question that collects "other details". Each decision you meet later gets its own.
 

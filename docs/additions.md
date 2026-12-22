@@ -10,17 +10,26 @@ The evidence comes from the runs of 2026-12-22, which section 11 of the [design]
 
 - **Takes away.** Questions the owner reads and answers to confirm, when they are about how the team works or about things that do not apply.
 - **Evidence.** Two `csv-cli` runs before this rule passed the same grader. One asked 94 questions and the other 46.
-- **Design.** `mirage-interview` groups areas that do not apply for the same reason, and routine areas of one supporting document, such as operations or agent rules. Areas that say what the product is keep a question each. The file format does not change.
-- **What did not work.** The first rule grouped routine areas of any document. Three runs asked 45, 44 and 48 questions and looked like proof. A fourth asked 25, passed the grader, and wrote 31 requirements and 23 test scenarios. The 0.1.0 run through the plugin wrote 41 and 54.
-- **Proof.** Three more runs, with the limits set before they started: a pass, 30 to 60 questions, at least 35 requirements and at least 40 scenarios. Two runs met them all. The third wrote 34 requirements, one too few.
+- **Design.** `mirage-interview` groups areas that do not apply for the same reason, and routine areas of one supporting document, such as operations or agent rules. Up to three neighbouring areas that say what the product is share a question when one decision settles them. The file format does not change.
+- **What did not work.** The first rule grouped routine areas of any document. Three runs asked 45, 44 and 48 questions and looked like proof. A fourth asked 25, passed the grader, and wrote 31 requirements and 23 test scenarios. The 0.1.0 run through the plugin wrote 41 and 54. The second rule gave each product area a question of its own. `csv-cli` stayed steady, but the larger projects paid for it: `booking-app` asked 146 questions where 0.1.0 asked 81, and wrote 56 requirements and 96 scenarios where 0.1.0 wrote 77 and 168. `hardware-kit` asked 98 where the first rule asked 50, with about the same depth. More questions did not make deeper documents.
+- **Proof of the second rule on `csv-cli`.** Three runs, with the limits set before they started: a pass, 30 to 60 questions, at least 35 requirements and at least 40 scenarios. Two runs met them all. The third wrote 34 requirements, one too few.
+- **Limits for the third rule**, set before its runs started. Every run passes the grader, and:
+
+| Evaluation | Runs | Questions | Requirements | Scenarios |
+|---|---|---|---|---|
+| `csv-cli` | 2 | 30 to 60 | at least 35 | at least 40 |
+| `hardware-kit` | 1 | 40 to 80 | at least 50 | at least 50 |
+| `booking-app` | 1 | 60 to 100 | at least 65 | at least 130 |
+
+The `csv-cli` runs so far:
 
 | Run | Grader | Questions | Requirements | Scenarios | Backlog items |
 |---|---|---|---|---|---|
 | Before, skill files | pass | 94 | 37 | 40 | 43 |
 | 0.1.0, plugin | pass | 46 | 41 | 54 | 41 |
-| New rule, first | pass | 56 | 34 | 42 | 41 |
-| New rule, second | pass | 52 | 49 | 77 | 43 |
-| New rule, third | pass | 52 | 51 | 47 | 47 |
+| Second rule, first | pass | 56 | 34 | 42 | 41 |
+| Second rule, second | pass | 52 | 49 | 77 | 43 |
+| Second rule, third | pass | 52 | 51 | 47 | 47 |
 
 ### 2. `check.py trace` finds what rests on an answer
 
