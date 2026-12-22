@@ -9,12 +9,14 @@ only, Python 3.9 or newer.
 from __future__ import annotations
 
 import argparse
+import bisect
 import datetime
 import hashlib
 import json
 import os
 import re
 import stat
+import subprocess
 import sys
 import tempfile
 from dataclasses import dataclass, field
@@ -2195,24 +2197,57 @@ def trace(project: Project, ids: Sequence[str]) -> List[dict]:
     ]
 
 
-def uncited(project: Project, found: List[dict], paths: Sequence[str]) -> List[str]:
-    """The given documents and items that name none of the traced IDs."""
-    named = {entry["path"] for traced in found for entry in traced["files"]}
-    traced = set(traced_files(project.root)) - {QUESTIONS_FILE, INPUTS_FILE, "docs/summary.md"}
-    by_name = {rel.casefold(): rel for rel in traced}
-    wanted: List[str] = []
-    for path in dict.fromkeys(paths):
-        full = (project.root / path).resolve()
-        if not full.is_file():
-            raise UsageError(f"{path} {'is not a file' if full.exists() else 'does not exist'}")
-        try:
-            rel = full.relative_to(project.root.resolve()).as_posix()
-        except ValueError:
-            raise UsageError(f"{path} is outside the project") from None
-        rel = by_name.get(rel.casefold(), rel)  # a file system that ignores case accepts either spelling
-        if rel in traced and rel not in named and rel not in wanted:
-            wanted.append(rel)
-    return wanted
+ANSWER_STAMP = re.compile(r"\s*(?:Delegated|Confirmed by the owner|Changed by the owner) on \d{4}-\d{2}-\d{2}\.?")
+
+
+def git_output(root: Path, *args: str) -> Optional[str]:
+    """What git prints, or None without git, a repository or a commit."""
+    try:
+        result = subprocess.run(["git", "-C", str(root), *args], capture_output=True, timeout=20)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    return result.stdout.decode("utf-8", errors="replace") if result.returncode == 0 else None
+
+
+HUNK = re.compile(r"^@@ -\S+ \+(\d+)(?:,(\d+))? @@", re.M)
+
+
+def section_starts(rel: str, lines: Sequence[str]) -> List[int]:
+    """The line each section starts on. A backlog item is one section, because its frontmatter carries its links."""
+    if rel.startswith(BACKLOG_DIR + "/"):
+        return [1]
+    return [1] + [number for number, line in unfenced(lines) if re.match(r"#{1,6} ", line)]
+
+
+def unnamed_changes(root: Path, rel: str, named: Sequence[int]) -> List[int]:
+    """Lines changed since the last commit whose section has no line among those that name a changed answer."""
+    lines = (read_text(root / rel) or "").split("\n")
+    starts = section_starts(rel, lines)
+    linked = {bisect.bisect(starts, number) for number in named}
+    diff = git_output(root, "diff", "-U0", "--no-color", "--no-ext-diff", "HEAD", "--", rel) or ""
+    changed = [number for start, count in HUNK.findall(diff) for number in range(int(start), int(start) + int(count or 1))]
+    return [number for number in changed if lines[number - 1].strip() and bisect.bisect(starts, number) not in linked]
+
+
+def changed_answers(project: Project) -> Tuple[List[str], List[dict]]:
+    """Questions answered differently since the last commit, and changed lines in sections that name none of them."""
+    before = git_output(project.root, "show", f"HEAD:./{QUESTIONS_FILE}")
+    names = git_output(project.root, "diff", "--name-only", "--relative", "--diff-filter=M", "-z", "HEAD")
+    if before is None or names is None:
+        return [], []
+    old = first_by_id(parse_register(QUESTIONS, before)[0])
+    answers = [q.id for q in project.unique_questions if q.id in old
+               and ANSWER_STAMP.sub("", q.value("Answer")) != ANSWER_STAMP.sub("", old[q.id].value("Answer"))]
+    if not answers:
+        return [], []
+    named: Dict[str, List[int]] = {}
+    for entry in trace(project, answers):
+        for place in entry["files"]:
+            named.setdefault(place["path"], []).extend(place["lines"])
+    follows = set(traced_files(project.root)) - {QUESTIONS_FILE, INPUTS_FILE, "docs/summary.md"}
+    places = [{"path": rel, "lines": unnamed_changes(project.root, rel, named.get(rel, []))}
+              for rel in sorted(names.split("\0")) if rel in follows]
+    return answers, [place for place in places if place["lines"]]
 
 
 def render_trace(found: List[dict]) -> str:
@@ -2296,9 +2331,11 @@ def status_report(project: Project) -> dict:
     codes = [d.code for d in found]
     missing = {d.path for d in found if d.code == "doc-missing"}
     questions = [q.status for q in project.unique_questions]
+    answers, unnamed = changed_answers(project)
     return {
         "name": project.facets.name,
         "next": {"phase": phase, "why": why},
+        "changed": {"answers": answers, "unnamed": unnamed},
         "documents": {"planned": len(project.plan), "missing": len(missing)},
         "areas": {"planned": sum(len(doc.kind.areas) for doc in project.plan), "uncovered": codes.count("coverage-area")},
         "requirements": len(project.requirement_ids),
@@ -2316,9 +2353,14 @@ def render_status(report: dict) -> str:
     questions, inputs, documents, areas = (report[key] for key in ("questions", "inputs", "documents", "areas"))
     errors = ", ".join(f"{count} {code}" for code, count in report["errors"].items())
     ready = "; ".join(f"{lane}: {', '.join(ids)}" for lane, ids in report["ready_now"].items())
+    changed = report["changed"]
+    since = [f"answers changed since the last commit: {', '.join(changed['answers'])}",
+             "changed in a section that names none of them: " + ("; ".join(
+                 f"{place['path']}:{','.join(map(str, place['lines']))}" for place in changed["unnamed"]) or "none")]
     return "\n".join([
         report["name"],
         f"next: {report['next']['phase'] or 'nothing'} ({report['next']['why']})",
+        *(since if changed["answers"] else []),
         f"documents: {documents['planned']} planned, {documents['missing']} missing",
         f"question areas: {areas['planned']} planned, {areas['uncovered']} not covered",
         f"requirements: {report['requirements']}",
@@ -2369,15 +2411,6 @@ def cmd_plan(root: Path, args: argparse.Namespace) -> int:
 def cmd_trace(root: Path, args: argparse.Namespace) -> int:
     project = load_project(root)
     found = trace(project, list(dict.fromkeys(args.ids)))
-    if args.uncited is not None:
-        missing = uncited(project, found, args.uncited)
-        if args.json:
-            emit_json({"uncited": missing})
-            return 1 if missing else 0
-        for path in missing:
-            print(f"{path}: names none of {', '.join(entry['id'] for entry in found)}")
-        print("ok" if not missing else f"{len(missing)} uncited")
-        return 1 if missing else 0
     if args.json:
         emit_json({"trace": found})
     else:
@@ -2463,7 +2496,6 @@ def build_parser() -> argparse.ArgumentParser:
     command("docs-ready", cmd_docs_ready, "Say whether the documentation is sufficient to plan the backlog.").add_argument("--json", action="store_true")
     tracer = command("trace", cmd_trace, "Print every line that rests on a question, input, requirement or ADR.")
     tracer.add_argument("ids", nargs="+", metavar="ID")
-    tracer.add_argument("--uncited", nargs="+", metavar="FILE", help="print the given files that name none of the traced IDs")
     tracer.add_argument("--json", action="store_true")
     command("ready", cmd_ready, "Print ready, can-become-ready and wrongly-ready items by lane.").add_argument("--json", action="store_true")
     command("index", cmd_index, "Write docs/README.md and backlog/README.md.")

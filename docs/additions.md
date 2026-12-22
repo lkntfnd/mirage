@@ -17,7 +17,8 @@ The evidence comes from the runs of 2026-12-22, which section 11 of the [design]
 
 - **Takes away.** The agent's own searches when an answer changes, and most of the instructions for them.
 - **Evidence.** The first change pass through the installed plugin failed its grader, because one file changed without citing the answer. Before that, `docs/cli.md` and two backlog items used an answer without citing it. The rerun read more than 40 KB of search output to find what one command now prints in under 2 KB.
-- **Design.** `trace Q-012` prints every line that names the question or a requirement citing it. `--uncited` prints the changed files that name neither. The file format does not change.
+- **Design.** `trace Q-012` prints every line that names the question or a requirement citing it. `status` compares the project with its last commit, and names the answers that changed and the lines that changed in a section naming none of them. The file format does not change.
+- **What did not work.** `trace` first had an option that checked a list of files. In the next change pass the agent skipped it, and the same file failed again. `status` runs in every phase, so the check moved there.
 - **Proof.** Tests, and a second pass of `csv-cli` that passes its grader.
 
 ### 3. `check.py status` tells the agent where the project stands

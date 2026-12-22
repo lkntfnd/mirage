@@ -344,7 +344,7 @@ python3 .mirage/check.py check [--only GROUP[,GROUP]] [--json]
 python3 .mirage/check.py status [--json]
 python3 .mirage/check.py plan [--json]
 python3 .mirage/check.py docs-ready [--json]
-python3 .mirage/check.py trace ID [ID ...] [--uncited FILE ...] [--json]
+python3 .mirage/check.py trace ID [ID ...] [--json]
 python3 .mirage/check.py ready [--json]
 python3 .mirage/check.py index
 python3 .mirage/check.py set-status ID [ID ...] STATUS [--evidence TEXT]
@@ -391,7 +391,19 @@ ready now: mobile: M1-E01-S02
 | The audit log holds no line that starts with `## YYYY-MM-DD Backlog` or `## YYYY-MM-DD Documents and backlog` | `mirage-audit` |
 | None of these | `nothing` |
 
-It cannot tell whether the documents or the backlog changed since the last audit. With `--json` it prints the same data, where `next` is `{"phase", "why"}` and `phase` is null for `nothing`.
+In a git repository whose last commit holds `docs/questions.md`, two more lines follow `next` when an answer differs from that commit:
+
+```
+answers changed since the last commit: Q-035, Q-039
+changed in a section that names none of them: docs/test-strategy.md:48; docs/cli.md:58
+```
+
+- A difference only in when an answer was delegated, confirmed or changed does not count, and neither does a new question.
+- The second line gives each changed line whose section names neither a changed question nor a requirement citing one. A section runs from one heading to the next. A backlog item is one section, because its frontmatter carries its links. Lines that were only removed, the registers, the summary, new files and files `trace` does not read are left out. The line ends in `none` when nothing is left.
+- A line can be listed because it changed for another reason. The lines therefore never change `next`.
+- Without git, a repository or a commit, both lines are left out. The validator only reads from git.
+
+It cannot tell whether the documents or the backlog changed since the last audit. With `--json` it prints the same data, where `next` is `{"phase", "why"}`, `phase` is null for `nothing`, and `changed` is `{"answers", "unnamed": [{"path", "lines"}]}`.
 
 **plan.** Prints each planned document instance with its key, path, reason, sections and areas. Each area shows `covered` or `uncovered`, and each typical input is listed. The reason is the facet that required it.
 
@@ -431,7 +443,7 @@ With `--json` it prints `{"sufficient": true, "errors": [...], "open_questions":
 - It reads the files the `refs` group scans, including fenced code and backlog frontmatter, and the project's `README.md`. It leaves out `docs/audit-log.md`, because that is history.
 - It cannot find a place that uses an answer without naming it.
 
-With `--uncited` it prints each given file that names none of the IDs or those requirements, then `ok` or `N uncited`, and exits 1 when there is one. The registers, the summary, the audit log and files it does not read are never reported. A folder, a missing file and a file outside the project are usage errors. With `--json` it prints `{"uncited": [paths]}` for `--uncited`, and otherwise `{"trace": [{"id", "via", "files": [{"path", "lines"}]}]}`, where `via` is null for a given ID.
+With `--json` it prints `{"trace": [{"id", "via", "files": [{"path", "lines"}]}]}`, where `via` is null for a given ID.
 
 **ready.** Groups stories and tasks by lane in three lists. Every area in `project.json` is a lane and is printed, even when all three of its lists are empty:
 

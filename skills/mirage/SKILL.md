@@ -46,7 +46,7 @@ Give the owner that state in a few lines, with the numbers as printed.
 
 ## 4. Run the next phase
 
-Invoke the skill `status` names after `next:`. When it finishes, run `status` again and continue. Stop when `status` says `nothing`, when the owner stops you or when a phase needs the owner.
+Invoke the skill `status` names after `next:`. When it finishes, run `status` again and continue. After a changed answer it also lists the lines that changed in a section that does not name it. Before you finish, add the question's ID to each one that follows it. Stop when `status` says `nothing`, when the owner stops you or when a phase needs the owner.
 
 `status` cannot see two things:
 
