@@ -11,7 +11,6 @@ An audit has a scope:
 
 - **Documents.** Run before any task is planned. `mirage-backlog` will not start until this pass is logged.
 - **Backlog.** Run after items are written or changed, and before a milestone starts.
-
 - **A change.** Run after a changed answer reached the documents and the backlog. Review only the changed lines and what rests on them, and give the reviewer that limit. Report an older problem that the change did not cause, and leave it for the owner, because the owner asked for the change and nothing else.
 
 Outside a change, when the backlog exists, audit both.

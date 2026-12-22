@@ -47,12 +47,13 @@ Order the branches so answers flow downhill. Start with the PRD (problem, users,
 
 When an answer raises a topic that no planned document holds, do not squeeze it into the nearest one. Propose a project document for it, add it to `documents` when the owner agrees, and run `plan` again.
 
-**Group before you ask.** Before each round, sort the areas it will settle, so the owner answers as few questions as the decisions need:
+**Group before you ask.** The owner should answer as few questions as the decisions need, and the documents still need every decision that shapes the product. So group by the document an area belongs to:
 
-- Areas that do not apply for the same reason, such as having no server or no accounts, become one question, across documents.
-- Routine areas of one document, where common practice gives the answer and changing it later is cheap, become one question. Its recommendation names each part, so the owner can change one and accept the rest. Five areas is about the most one question can carry and still be read at a glance.
-- A decision gets a question of its own when it is hard to reverse, when it changes what users get or what the project costs, or when real alternatives compete.
-- A fact only the owner has, such as a date, a price or a target number, is never grouped with a decision, because it stays open when the rest is delegated.
+- **Does not apply.** Areas that do not apply for the same reason, such as having no server or no accounts, become one question, across documents.
+- **How the team works.** Routine areas of one supporting document (operations, delivery, agent rules, test strategy, privacy) become one question where common practice gives the answer. Its recommendation names each part, so the owner can change one and accept the rest. Five areas is about the most it can carry.
+- **What the product is.** Each area of every other document gets a question of its own: the PRD, architecture, security, each component's documents, formats, rule sets, integrations and the project's own documents. Requirements and test scenarios come from these answers, so a merged question makes thin documents.
+
+A decision that is hard to reverse, that changes what users get or that has real alternatives always gets its own question. So does a fact only the owner has, because it stays open when the rest is delegated. Never record a question that collects "other details". Each decision you meet later gets its own.
 
 When the owner changes one part of a grouped answer, change it in place, so every citation still points at it. A delegated question stays `delegated` until the owner has also confirmed the other parts.
 
