@@ -20,7 +20,7 @@
 - Python 3.9 or newer, standard library only. Use `from __future__ import annotations`, and no `match` statements.
 - One file, `check.py`, plus the data file `catalog.json` beside it. Mirage copies both into a project's `.mirage/` folder.
 - The project root is `--root` when given. Otherwise, when the script's folder is named `.mirage`, the root is that folder's parent. Otherwise it is the current directory.
-- `MIRAGE_VERSION = "0.1.0"` is a constant in the script.
+- `MIRAGE_VERSION = "0.2.0"` is a constant in the script.
 - Exit codes are 0 for success, 1 when `check` finds errors, and 2 for a usage error or an unreadable `project.json` or `catalog.json`.
 
 ## 2. Files it reads
@@ -42,7 +42,7 @@
 
 ```json
 {
-  "mirage_version": "0.1.0",
+  "mirage_version": "0.2.0",
   "name": "Fernleaf Tea",
   "language": "en",
   "components": [
@@ -341,6 +341,7 @@ Group details:
 
 ```
 python3 .mirage/check.py check [--only GROUP[,GROUP]] [--json]
+python3 .mirage/check.py status [--json]
 python3 .mirage/check.py plan [--json]
 python3 .mirage/check.py docs-ready [--json]
 python3 .mirage/check.py trace ID [ID ...] [--uncited FILE ...] [--json]
@@ -359,6 +360,37 @@ python3 .mirage/check.py version
 Every command accepts `--root PATH`.
 
 **check.** Prints `path:line: code: message` sorted by path and line, then `ok` or `N errors`. With `--json` it prints `{"errors": [{"path", "line", "code", "message"}]}`.
+
+**status.** Prints where the project stands and which phase comes next. It always exits 0 when it can read the project.
+
+```
+Hollow Lane Cycles
+next: mirage-audit (the backlog was never audited)
+documents: 23 planned, 0 missing
+question areas: 101 planned, 0 not covered
+requirements: 5
+questions: 13, of which 1 open and 2 delegated
+inputs: 3, of which 1 missing
+backlog: 2 milestones, 2 epics, 7 stories, 3 tasks
+docs-ready: sufficient
+check: ok
+ready now: mobile: M1-E01-S02
+```
+
+`check` lists the number of errors per code instead of `ok` when there are any. `next` is the first row that applies:
+
+| Condition | Next |
+|---|---|
+| `.mirage/project.json` does not exist. Only this line is printed. | `mirage-interview` |
+| A question area is not covered | `mirage-interview` |
+| A planned document other than the audit log is missing, or a document holds a placeholder | `mirage-docs` |
+| The audit log is missing or holds no documents entry | `mirage-audit` |
+| `docs-ready` is sufficient, and there is no backlog item, or `check` reports `coverage-req` or a `backlog` group error | `mirage-backlog` |
+| `check` or `docs-ready` reports anything else | `mirage-audit` |
+| The audit log holds no line that starts with `## YYYY-MM-DD Backlog` or `## YYYY-MM-DD Documents and backlog` | `mirage-audit` |
+| None of these | `nothing` |
+
+It cannot tell whether the documents or the backlog changed since the last audit. With `--json` it prints the same data, where `next` is `{"phase", "why"}` and `phase` is null for `nothing`.
 
 **plan.** Prints each planned document instance with its key, path, reason, sections and areas. Each area shows `covered` or `uncovered`, and each typical input is listed. The reason is the facet that required it.
 
@@ -472,5 +504,5 @@ An agent runs the operations, records each result with `sync-record`, then runs 
 
 - A valid fixture project under `tests/fixtures/valid/` passes `check` with no errors. Its facets must plan at least one per-item document, one per-component document and one flag-driven document.
 - For every diagnostic code in section 8, one test copies the fixture into a temporary directory, applies one mutation, and asserts that `check` reports that code and nothing else.
-- Every `when` form, `include`, project-defined documents, and the `trace`, `ready`, `index`, `set-status`, `sync-plan` and `sync-record` commands, have tests that assert exact output values. Every `project-json` message in section 2 has a test.
+- Every `when` form, `include`, project-defined documents, and the `status`, `trace`, `ready`, `index`, `set-status`, `sync-plan` and `sync-record` commands, have tests that assert exact output values. Every `project-json` message in section 2 has a test.
 - The fixture and every example use invented projects only.

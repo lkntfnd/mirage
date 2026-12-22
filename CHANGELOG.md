@@ -2,6 +2,16 @@
 
 Mirage's plugin, its validator and its vendored copy in a project share one version. This file lists what changed for the people who use them.
 
+## 0.2.0
+
+Less to answer, less to read and fewer ways for an agent to get it wrong. Files in your project keep their format.
+
+- **Fewer questions.** The interview puts areas that do not apply for the same reason into one question, and does the same with routine areas of one document. Three runs of the same brief took 45, 44 and 48 questions. Before, two runs took 46 and 94.
+- **`check.py status`.** One command prints where the project stands and which phase comes next. `/mirage` no longer works that out from four commands, and reports the counts it prints.
+- **`check.py trace`.** Prints every line that rests on a question, an input, a requirement or an ADR. After a changed answer, `--uncited` names the changed files that do not say which answer they follow.
+
+To update, run `claude plugin update mirage@mirage`. The next `/mirage` offers to replace the validator in your project.
+
 ## 0.1.0
 
 The first release.

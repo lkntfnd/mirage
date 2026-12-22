@@ -22,7 +22,7 @@ from pathlib import Path
 from typing import Callable, Dict, List, Optional, Sequence, Tuple, Union
 from urllib.parse import unquote
 
-MIRAGE_VERSION = "0.1.0"
+MIRAGE_VERSION = "0.2.0"
 
 GROUPS: Dict[str, Tuple[str, ...]] = {
     "project": ("project-json",),
@@ -57,6 +57,7 @@ DOCS_READY_GROUPS = ("project", "docs", "register", "prd", "refs", "links", "sou
 AUDIT_LOG = "docs/audit-log.md"
 # An entry heading written by mirage-audit, such as `## 2026-10-08 Documents and backlog`.
 AUDIT_ENTRY = re.compile(r"## \d{4}-\d{2}-\d{2} Documents\b")
+BACKLOG_AUDIT_ENTRY = re.compile(r"## \d{4}-\d{2}-\d{2} (?:Backlog|Documents and backlog)\b")
 
 PROJECT_FILE = ".mirage/project.json"
 PROJECT_CATALOG = ".mirage/catalog.json"
@@ -2257,6 +2258,85 @@ def open_questions(project: Project) -> List[dict]:
             for q in project.unique_questions if q.status == "open"]
 
 
+def plural(count: int, noun: str) -> str:
+    return f"{count} {noun}{'' if count == 1 else 's'}"
+
+
+def next_phase(project: Project, found: List[Diagnostic], ready_problems: List[Diagnostic]) -> Tuple[Optional[str], str]:
+    """The first phase whose condition holds, and why."""
+    uncovered = [d for d in found if d.code == "coverage-area"]
+    if uncovered:
+        return "mirage-interview", f"{plural(len(uncovered), 'question area')} not covered"
+    unwritten = {d.path for d in found if d.code in ("doc-missing", "doc-placeholder") and d.path != AUDIT_LOG}
+    if unwritten:
+        return "mirage-docs", f"{plural(len(unwritten), 'document')} missing or unfinished"
+    entries = (read_text(project.root / AUDIT_LOG) or "").splitlines()
+    if not any(AUDIT_ENTRY.match(line) for line in entries):
+        return "mirage-audit", "the documents were never audited"
+    planning = [d for d in found if d.code == "coverage-req" or CODES[d.code] == "backlog"]
+    if not ready_problems and not project.items:
+        return "mirage-backlog", "the documentation is sufficient and there is no backlog"
+    if not ready_problems and planning:
+        return "mirage-backlog", f"{plural(len(planning), 'backlog error')}"
+    if found or ready_problems:
+        return "mirage-audit", plural(len(set(found) | set(ready_problems)), "error")
+    if not any(BACKLOG_AUDIT_ENTRY.match(line) for line in entries):
+        return "mirage-audit", "the backlog was never audited"
+    return None, "every phase is done"
+
+
+def status_report(project: Project) -> dict:
+    found = run_check(project, list(GROUPS))
+    ready_problems = docs_ready_problems(project)
+    phase, why = next_phase(project, found, ready_problems)
+    codes = [d.code for d in found]
+    missing = {d.path for d in found if d.code == "doc-missing"}
+    questions = [q.status for q in project.unique_questions]
+    return {
+        "name": project.facets.name,
+        "next": {"phase": phase, "why": why},
+        "documents": {"planned": len(project.plan), "missing": len(missing)},
+        "areas": {"planned": sum(len(doc.kind.areas) for doc in project.plan), "uncovered": codes.count("coverage-area")},
+        "requirements": len(project.requirement_ids),
+        "questions": {"total": len(questions), "open": questions.count("open"), "delegated": questions.count("delegated")},
+        "inputs": {"total": len(project.input_by_id), "missing": [i.status for i in project.unique_inputs].count("missing")},
+        "backlog": {LEVEL_PLURALS[level].lower(): len(project.items_at(level)) for level in LEVELS},
+        "docs_ready": not ready_problems,
+        "errors": {code: codes.count(code) for code in sorted(set(codes))},
+        "ready_now": {lane["lane"]: [entry["id"] for entry in lane["ready_now"]]
+                      for lane in ready_report(project) if lane["ready_now"]},
+    }
+
+
+def render_status(report: dict) -> str:
+    questions, inputs, documents, areas = (report[key] for key in ("questions", "inputs", "documents", "areas"))
+    errors = ", ".join(f"{count} {code}" for code, count in report["errors"].items())
+    ready = "; ".join(f"{lane}: {', '.join(ids)}" for lane, ids in report["ready_now"].items())
+    return "\n".join([
+        report["name"],
+        f"next: {report['next']['phase'] or 'nothing'} ({report['next']['why']})",
+        f"documents: {documents['planned']} planned, {documents['missing']} missing",
+        f"question areas: {areas['planned']} planned, {areas['uncovered']} not covered",
+        f"requirements: {report['requirements']}",
+        f"questions: {questions['total']}, of which {questions['open']} open and {questions['delegated']} delegated",
+        f"inputs: {inputs['total']}, of which {inputs['missing']} missing",
+        "backlog: " + ", ".join(f"{count} {level}" for level, count in report["backlog"].items()),
+        f"docs-ready: {'sufficient' if report['docs_ready'] else 'not sufficient'}",
+        f"check: {errors or 'ok'}",
+        f"ready now: {ready or 'nothing'}",
+    ])
+
+
+def cmd_status(root: Path, args: argparse.Namespace) -> int:
+    if not (root / PROJECT_FILE).exists():
+        report = {"name": None, "next": {"phase": "mirage-interview", "why": f"{PROJECT_FILE} does not exist"}}
+        emit_json(report) if args.json else print(f"next: mirage-interview ({report['next']['why']})")
+        return 0
+    report = status_report(load_project(root))
+    emit_json(report) if args.json else print(render_status(report))
+    return 0
+
+
 def cmd_docs_ready(root: Path, args: argparse.Namespace) -> int:
     project = load_project(root)
     problems = docs_ready_problems(project)
@@ -2371,6 +2451,7 @@ def build_parser() -> argparse.ArgumentParser:
     check = command("check", cmd_check, "Run the rule groups and print every error.")
     check.add_argument("--only", metavar="GROUP[,GROUP]", help=f"groups to run: {', '.join(GROUPS)}")
     check.add_argument("--json", action="store_true")
+    command("status", cmd_status, "Print where the project stands and which phase comes next.").add_argument("--json", action="store_true")
     command("plan", cmd_plan, "Print the planned documents with their areas and inputs.").add_argument("--json", action="store_true")
     command("docs-ready", cmd_docs_ready, "Say whether the documentation is sufficient to plan the backlog.").add_argument("--json", action="store_true")
     tracer = command("trace", cmd_trace, "Print every line that rests on a question, input, requirement or ADR.")

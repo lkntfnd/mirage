@@ -154,6 +154,7 @@ Estimates sit on a story or on its tasks, never both. [validator.md](validator.m
 `check.py` is one Python file using only the standard library. It has these commands:
 
 - `check` validates everything, and CI runs it.
+- `status` prints where the project stands and the next phase, so the agent neither counts nor chooses.
 - `plan` prints the required documents and their coverage, then the catalog documents the project could add by name.
 - `docs-ready` says whether the documentation is sufficient to plan the backlog, and lists the open questions. Sufficient means every planned document exists with no placeholder, every question area is covered, every reference and link resolves, the PRD has a requirement in scope, and the audit log records a documents audit.
 - `trace` prints every line that rests on a question, an input, a requirement or an ADR, so a changed answer reaches everything built on it.

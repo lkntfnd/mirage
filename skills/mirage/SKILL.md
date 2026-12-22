@@ -36,31 +36,20 @@ Done when `python3 .mirage/check.py version` prints a version.
 
 ## 3. Read the project state
 
-When `.mirage/project.json` does not exist, this is a new project. Skip the commands below, because each one needs that file, and go to `mirage-interview`.
+Run `python3 .mirage/check.py status`. It prints where the documents, the questions, the inputs and the backlog stand, what can start now, and the next phase with its reason. It works before `.mirage/project.json` exists. A validator that does not know the command is older than this skill, so update it as step 2 says.
 
-Otherwise collect the state before choosing a phase:
-
-- `python3 .mirage/check.py plan`, giving the planned documents, which exist, and which question areas are uncovered
-- `python3 .mirage/check.py docs-ready`, saying whether the documentation is sufficient to plan work, and listing the open questions
-- `python3 .mirage/check.py check --json`, giving every validation error
-- whether `backlog/` holds item files, not counting the generated `backlog/README.md`, and `python3 .mirage/check.py ready`, giving what can start now per lane
-
-Tell the owner in a few lines what exists, what is missing, how many questions are open, how many delegated answers await confirmation, and how many inputs are missing.
+Give the owner that state in a few lines, with the numbers as printed.
 
 `check --only` takes any of these groups, comma-separated: `project`, `docs`, `index`, `register`, `prd`, `refs`, `coverage`, `backlog`, `sources`, `links`, `secrets`.
 
 ## 4. Run the next phase
 
-Pick the first row that applies and invoke its skill. After it finishes, read the state again and continue. Stop only when the owner stops you or a phase needs the owner.
+Invoke the skill `status` names after `next:`. When it finishes, run `status` again and continue. Stop when `status` says `nothing`, when the owner stops you or when a phase needs the owner.
 
-| Condition | Phase |
-|---|---|
-| No `project.json`, or any question area is uncovered | `mirage-interview` |
-| A planned document is missing or still has `{{` placeholders | `mirage-docs` |
-| The documents were never audited, so `docs/audit-log.md` is missing or holds no `Documents` entry | `mirage-audit` |
-| `docs-ready` prints `sufficient`, and there is no backlog or `check` reports `coverage-req` or `backlog-*` errors | `mirage-backlog` |
-| Any other `check` error, or the backlog changed since the last audit entry | `mirage-audit` |
-| The owner wants a tracker board | `mirage-sync` |
+`status` cannot see two things:
+
+- The documents or the backlog changed since the last audit. Then run `mirage-audit`.
+- The owner wants a tracker board. Then run `mirage-sync`.
 
 **The backlog waits for the documentation.** Never start `mirage-backlog` while `docs-ready` is not `sufficient`. Tasks written from thin documents carry guesses into every lane. Close the gaps first: `mirage-interview` for missing decisions, then `mirage-docs`, then `mirage-audit`.
 
@@ -74,9 +63,4 @@ When the project has CI and no step runs the validator yet, add one that runs `p
 
 ## Finish
 
-End with a short status:
-
-- which phases ran
-- whether `docs-ready` and `check` are clean
-- the counts of open questions, delegated answers awaiting confirmation and missing inputs
-- the ready set per lane
+Run `python3 .mirage/check.py status` once more. Report which phases ran, then its numbers as printed: open questions, delegated answers awaiting confirmation, missing inputs, whether `docs-ready` and `check` are clean, and what can start now per lane.

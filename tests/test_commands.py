@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import unittest
 from pathlib import Path
 from typing import List
@@ -311,6 +312,83 @@ Status: in-progress.
 |---|---|---|
 | E01 | Core | draft |
 """
+
+
+class Status(unittest.TestCase):
+    BACKLOG_AUDIT = staticmethod(append("docs/audit-log.md", "\n## 2026-10-02 Backlog\n"))
+
+    def next_phase(self, *mutations):
+        with fixture_copy() as root:
+            for mutation in mutations:
+                mutation(root)
+            code, out, err = run("status", "--root", root)
+        self.assertEqual((code, err), (0, ""))
+        return next(line for line in out.splitlines() if line.startswith("next: "))[6:]
+
+    def empty_backlog(self, root: Path) -> None:
+        for path in (root / "backlog").glob("[ME]*.md"):
+            path.unlink()
+        for path in (root / "docs").rglob("*.md"):  # nothing cites an item that is not planned yet
+            text = path.read_text(encoding="utf-8")
+            path.write_text(re.sub(r"M\d-E\d\d-S\d\d(-T\d\d)?", "backlog", text), encoding="utf-8")
+
+    def test_the_whole_report(self):
+        with fixture_copy() as root:
+            self.assertEqual(run("status", "--root", root), (0, """Hollow Lane Cycles
+next: mirage-audit (the backlog was never audited)
+documents: 23 planned, 0 missing
+question areas: 101 planned, 0 not covered
+requirements: 5
+questions: 13, of which 1 open and 2 delegated
+inputs: 3, of which 1 missing
+backlog: 2 milestones, 2 epics, 7 stories, 3 tasks
+docs-ready: sufficient
+check: ok
+ready now: mobile: M1-E01-S02
+""", ""))
+
+    def test_a_project_without_facets_starts_with_the_interview(self):
+        with fixture_copy() as root:
+            delete(".mirage/project.json")(root)
+            self.assertEqual(run("status", "--root", root),
+                             (0, "next: mirage-interview (.mirage/project.json does not exist)\n", ""))
+
+    def test_an_uncovered_area_comes_before_a_missing_document(self):
+        uncover = edit_json(".mirage/project.json", lambda d: d["flags"].update(payments=True))
+        self.assertRegex(self.next_phase(uncover), r"^mirage-interview \(\d+ question areas not covered\)$")
+
+    def test_a_missing_document_and_a_placeholder_go_to_the_documents(self):
+        self.assertEqual(self.next_phase(delete("docs/performance.md"), append("docs/ux.md", "\n{{later}}\n")),
+                         "mirage-docs (2 documents missing or unfinished)")
+
+    def test_documents_that_were_never_audited_go_to_the_audit(self):
+        self.assertEqual(self.next_phase(delete("docs/audit-log.md")), "mirage-audit (the documents were never audited)")
+        self.assertEqual(self.next_phase(write("docs/audit-log.md", "# Audit log\n")),
+                         "mirage-audit (the documents were never audited)")
+
+    def test_sufficient_documents_without_a_backlog_go_to_the_backlog(self):
+        self.assertEqual(self.next_phase(self.empty_backlog), "mirage-backlog (the documentation is sufficient and there is no backlog)")
+
+    def test_a_backlog_error_goes_to_the_backlog(self):
+        self.assertEqual(self.next_phase(edit(S02, "priority: medium", "priority: soon")), "mirage-backlog (1 backlog error)")
+
+    def test_a_backlog_error_waits_while_the_documents_are_not_sufficient(self):
+        broken = append("docs/ux.md", "\nSee Q-999.\n")
+        self.assertRegex(self.next_phase(broken, edit(S02, "priority: medium", "priority: soon")), r"^mirage-audit \(\d+ errors\)$")
+
+    def test_any_other_error_goes_to_the_audit(self):
+        self.assertEqual(self.next_phase(append("docs/README.md", "\n")), "mirage-audit (1 error)")
+
+    def test_nothing_is_next_once_the_backlog_is_audited(self):
+        self.assertEqual(self.next_phase(self.BACKLOG_AUDIT), "nothing (every phase is done)")
+
+    def test_json_holds_the_same_report(self):
+        with fixture_copy() as root:
+            self.BACKLOG_AUDIT(root)
+            report = json.loads(run("status", "--root", root, "--json")[1])
+        self.assertEqual(report["next"], {"phase": None, "why": "every phase is done"})
+        self.assertEqual((report["questions"], report["errors"], report["ready_now"]),
+                         ({"total": 13, "open": 1, "delegated": 2}, {}, {"mobile": ["M1-E01-S02"]}))
 
 
 class Trace(unittest.TestCase):
