@@ -8,10 +8,19 @@ The evidence comes from the runs of 2026-12-22, which section 11 of the [design]
 
 ### 1. Group questions the same way in every run
 
-- **Takes away.** Questions the owner reads and answers to confirm.
-- **Evidence.** Two `csv-cli` runs passed the same grader. One asked 94 questions for 79 areas, and only one question covered more than one area. The other asked 46 for 85 areas, and 22 covered several. The owner was left 88 delegated answers to confirm in the first and 42 in the second.
-- **Design.** `mirage-interview` groups areas that do not apply for the same reason, and routine areas of one document. Decisions that are hard to reverse, that change what users get or that have real alternatives keep a question of their own. The file format does not change.
-- **Proof.** Three `csv-cli` runs through the plugin on 2026-12-22 passed the grader with 45, 44 and 48 questions, and planned 46, 42 and 43 backlog items.
+- **Takes away.** Questions the owner reads and answers to confirm, when they are about how the team works or about things that do not apply.
+- **Evidence.** Two `csv-cli` runs before this rule passed the same grader. One asked 94 questions and the other 46.
+- **Design.** `mirage-interview` groups areas that do not apply for the same reason, and routine areas of one supporting document, such as operations or agent rules. Areas that say what the product is keep a question each. The file format does not change.
+- **What did not work.** The first rule grouped routine areas of any document. Three runs asked 45, 44 and 48 questions and looked like proof. A fourth asked 25, passed the grader, and wrote 31 requirements and 23 test scenarios. The 0.1.0 run through the plugin wrote 41 and 54.
+- **Proof.** Three more runs, with the limits set before they started: a pass, 30 to 60 questions, at least 35 requirements and at least 40 scenarios. Two runs met them all. The third wrote 34 requirements, one too few.
+
+| Run | Grader | Questions | Requirements | Scenarios | Backlog items |
+|---|---|---|---|---|---|
+| Before, skill files | pass | 94 | 37 | 40 | 43 |
+| 0.1.0, plugin | pass | 46 | 41 | 54 | 41 |
+| New rule, first | pass | 56 | 34 | 42 | 41 |
+| New rule, second | pass | 52 | 49 | 77 | 43 |
+| New rule, third | pass | 52 | 51 | 47 | 47 |
 
 ### 2. `check.py trace` finds what rests on an answer
 
@@ -19,7 +28,7 @@ The evidence comes from the runs of 2026-12-22, which section 11 of the [design]
 - **Evidence.** The first change pass through the installed plugin failed its grader, because one file changed without citing the answer. Before that, `docs/cli.md` and two backlog items used an answer without citing it. The rerun read more than 40 KB of search output to find what one command now prints in under 2 KB.
 - **Design.** `trace Q-012` prints every line that names the question or a requirement citing it. `status` compares the project with its last commit, and names the answers that changed and the lines that changed in a section naming none of them. The file format does not change.
 - **What did not work.** `trace` first had an option that checked a list of files. In the next change pass the agent skipped it, and the same file failed again. `status` runs in every phase, so the check moved there.
-- **Proof.** Tests, and a second pass of `csv-cli` that passes its grader.
+- **Proof.** Tests, and change passes of `csv-cli` from one starting commit. In the last three, every changed file cited the answer and all three passed. In the three before them, two passed, and one failed because the audit also fixed an older problem. The audit of a change is now limited to the change.
 
 ### 3. `check.py status` tells the agent where the project stands
 

@@ -4,12 +4,14 @@ Mirage's plugin, its validator and its vendored copy in a project share one vers
 
 ## 0.2.0
 
-Less to answer, less to read and fewer ways for an agent to get it wrong. Files in your project keep their format.
+Steadier interviews, less for the agent to work out by hand, and changes that reach everything they should. Files in your project keep their format.
 
-- **Fewer questions.** The interview puts areas that do not apply for the same reason into one question, and does the same with routine areas of one document. Three runs of the same brief took 45, 44 and 48 questions. Before, two runs took 46 and 94.
+- **Steadier interviews.** Questions about how the team works, and about things that do not apply, are grouped. Questions about the product stay separate. On the same brief, two runs before this version asked 46 and 94 questions, and three runs of this version asked 52, 52 and 56.
 - **`check.py status`.** One command prints where the project stands and which phase comes next. `/mirage` no longer works that out from four commands, and reports the counts it prints.
 - **`check.py trace`.** Prints every line that names a question, an input, a requirement or an ADR, and every line that names a requirement citing it. After an answer changes, `status` lists the changed lines that do not say which answer they follow.
 - **References in Japanese and Chinese text.** `check` now sees an ID with no space after it. It may report a missing one that it overlooked before.
+- **A change stays a change.** The audit after a changed answer reviews only that change, and reports older problems without fixing them.
+- **No work on an outdated validator.** `/mirage` asks to update the project's copy before it runs a phase.
 
 To update, run `claude plugin update mirage@mirage`. The next `/mirage` offers to replace the validator in your project.
 
