@@ -25,6 +25,9 @@ The first release.
 - Sync keeps labels people added on the board, in every tracker.
 - Sync reports a parent, milestone, priority, estimate or due date changed on the board, not only a title, description or label.
 - A changed answer now reaches files that use it without citing its question, and values worked out from it.
+- After a change, mirage checks that every changed file cites the answer behind it, and reviews the change in a fresh context.
+- `/mirage` says why copying the validator into the project needs approval.
+- Reported counts come from the generated index.
 - The `offline` flag no longer applies to every tool that runs locally.
 - The executive summary is brought up to date after the backlog is planned.
 - The GitHub adapter finds existing items by listing them, because GitHub's search lags behind new issues.
@@ -32,7 +35,7 @@ The first release.
 ### Not proven yet
 
 - Sync has run against live GitHub Issues only. The Plane, Jira and Linear adapters have not run against a live tracker.
-- No evaluation has run through the installed plugin and `/mirage`.
+- Two of the four evaluations, `corporate-website` and `hardware-kit`, have not run through the installed plugin.
 
 ### Upgrading from the pre-release
 
