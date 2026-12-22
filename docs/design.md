@@ -219,6 +219,8 @@ A second pass answers a few questions differently and checks that only the affec
 
 ### Runs of 2026-10-08
 
+The limits at the end of this part describe these runs. Later runs below close some of them.
+
 Each run was a fresh agent that read the skill files and followed them from the interview through the backlog audit. The owner was simulated by one standing answer, "use your recommendations for everything the brief does not answer".
 
 | Evaluation | Result | Documents | Questions | Backlog items |
@@ -273,6 +275,64 @@ The run reported 17 points of friction and listed every place where a template o
 
 Left as they are: the UX, screen, compliance and platform templates still read as written for software, and a project of another kind fills them in its own terms or says why a section does not apply. The fixes above were checked against the generated project with the validator, and were not rerun end to end.
 
+### Run of 2026-12-22
+
+A fresh agent ran `csv-cli` on the wording of commit `5e1cb7d`, reading the skill files directly. Each audit review ran in its own fresh context.
+
+| Evaluation | Result | Documents | Questions | Backlog items |
+|---|---|---|---|---|
+| `csv-cli` | pass | 20 | 94, of which 5 left open | 43 |
+
+The two reviews found 22 problems in the documents and 14 in the backlog that `check` cannot see, such as an install test planned before anything could be published. All were addressed. The fixes were checked by the validator, not by another review.
+
+The second pass then changed two answers, a command-line flag and a number of days, on the wording of commit `0d30099`. `evals/check_second_pass.py` passed: every changed document and item cited a changed question or a requirement that cites one, and no old value was left. A worked example and a boundary test built on the old number were recalculated.
+
+What these runs changed:
+
+- An answer used in a file that does not cite its question was missed when the answer changed. `mirage-docs` now also searches by requirement and by the old value.
+- The `offline` flag was true for every local tool. It now needs a product that normally connects.
+- The summary was never updated after planning. The backlog phase now does it.
+
+### Runs through the installed plugin, 2026-12-22
+
+Mirage was installed from the marketplace into a clean configuration directory. Each run started with `/mirage` and the brief in an empty project. The owner approved the copy of the validator, saw the first round of questions, and then delegated the rest.
+
+| Evaluation | Result | Commit | Questions | Backlog items |
+|---|---|---|---|---|
+| `csv-cli` | pass | `d8f0885` | 46, of which 4 left open | 41 |
+| `booking-app` | pass | `d8f0885` | 81, of which 12 left open | 86 |
+| `csv-cli`, second pass | fail | `d8f0885` | | |
+| `csv-cli`, second pass again | pass | `5483d6b` | | |
+| Sync to live GitHub Issues | pass | `5483d6b` | | |
+
+All four audits of the two first passes ran in a fresh context, and so did the audit of the last second pass.
+
+The first second pass updated every value, but one file changed without citing the changed answer, and the agent audited its own change. The skills now end a change with a search for changed files that cite nothing, and ask for a fresh context for small changes too. The rerun started from the same commit. Its first grading failed on text saying that a removed flag no longer exists. All four remaining mentions were read, and each says the flag or the variable is gone. The grading that passed uses the phrases that stated the old answer, as `evals/README.md` now asks.
+
+In the sync run, a changed priority and a changed title were both reported before anything was written. One was copied into the file and the other was replaced on the board. All 40 issues then matched the files.
+
+What these runs do not prove:
+
+- The two first passes ran on `d8f0885`. Changes to the skills after that cover change requests, audits of a change, comparing the validator copies and reported counts. Only the second pass and the sync ran on the later wording.
+- The owner was simulated. Nobody answered 46 questions one by one.
+- `corporate-website` and `hardware-kit` have not run on the current wording or through the plugin.
+- The approval prompt was answered by running the command by hand, because these runs were not interactive.
+
+### Live sync of 2026-12-22
+
+The `csv-cli` backlog was synced to GitHub Issues in a private throwaway repository owned by a personal account. Fresh agents followed the skill, on commit `1299178` for the first sync, `761d434` for the second and `45e46d9` for the third, and a separate comparison of the files with the live issues found no difference.
+
+| Run | What it proved |
+|---|---|
+| First sync | 3 milestones, 40 issues and 50 blocking links written and read back |
+| Second run | No duplicate, including for an issue whose map entry was removed to imitate an interrupted run. Two titles edited on the board were reported, and one was copied into the file while the other was replaced. A status moved on the board came back. An issue closed without evidence became `in-review`. A status changed only in the file was pushed. A person's label and comment survived. |
+| Repeat with no changes | Nothing written |
+| Third run | A story moved to another milestone and a story that lost its parent were found and put back |
+
+Not exercised: `unlink`, `orphan`, `done` with evidence, estimates, due dates, organization issue types and GitHub's MCP server. A changed priority was tried later, through the installed plugin. Nothing here proves the Plane, Jira or Linear adapters.
+
+[additions.md](additions.md) weighs the additions these runs suggested.
+
 ## 12. Build status
 
 Each step ends with a check that proves it.
@@ -283,6 +343,7 @@ Each step ends with a check that proves it.
 | Catalog, `check.py` and mutation tests | the test suite | done |
 | Templates | the template structure test | done |
 | The six skills | `claude plugin validate --strict` and the evaluation runs | done |
-| Tracker adapters for Plane, Jira, GitHub Issues and Linear | a sync against a throwaway project in each tracker | written, not yet run against a live tracker |
-| All four evaluations | `evals/check_eval.py` | passed on 2026-10-08 and 2026-10-09, with the limits listed in section 11 |
-| Release 0.1.0 | an install from the marketplace, and one sync against a live tracker | open |
+| Tracker adapters for Plane, Jira, GitHub Issues and Linear | a sync against a throwaway project in each tracker | GitHub Issues proven on 2026-12-22. Plane, Jira and Linear written, not yet run against a live tracker |
+| All four evaluations | `evals/check_eval.py` | passed on 2026-10-08 and 2026-10-09, and `csv-cli` and `booking-app` again through the installed plugin on 2026-12-22, with the limits listed in section 11 |
+| Install from the marketplace | a clean configuration directory, where mirage and its dependency load | done on 2026-12-22 |
+| Release 0.1.0 | `csv-cli` and `booking-app` through the installed plugin and `/mirage`, and one sync against a live tracker | done on 2026-12-22, on GitHub Issues. `corporate-website` and `hardware-kit` have not run through the plugin |

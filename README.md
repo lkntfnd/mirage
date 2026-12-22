@@ -1,10 +1,38 @@
 # Mirage
 
-Mirage questions you about what you are building and the decisions behind it, then writes the documentation and the tasks that coding agents need to build it without guessing.
+Mirage questions you about what you are building, then writes the documentation and the tasks that coding agents need to build it without guessing.
 
-It works for any kind of project. It asks every question the project's documents need, and each question comes with a recommended answer. It writes the documentation set: requirements with stable IDs, architecture, security, tests, operations, delivery conventions, agent rules, a specification for each part being built, and whatever else this project must write down. Only when that documentation is sufficient does it plan milestones, epics, stories and tasks, as files in your repository that a tracker can show as a board. A bundled validator fails your CI when the docs and the plan drift apart.
+- **It asks first.** Every question comes with a recommended answer. Accept them one by one, or say "use your recommendations" and review the list later.
+- **It writes what the project needs.** Requirements with stable IDs, architecture, tests, operations, agent rules, and a specification for each part, for any kind of project.
+- **It plans only from sufficient documents.** Then it writes milestones, epics, stories and tasks as files in your repository.
+- **It keeps them honest.** A bundled validator fails your CI when the documents and the plan drift apart.
 
-> **Status: pre-release.** The validator has a full test suite, and mirage passed its four end-to-end evaluations: a website, a mobile app with a backend, a command-line tool and an open-hardware kit. The tracker adapters are written from each vendor's documentation and have not yet been run against a live tracker. [docs/design.md](docs/design.md) section 11 says what the evaluations do and do not prove.
+## From a decision to a task
+
+This comes from [an evaluation run](evals/README.md) on an invented command-line tool that matches bank payments to invoices. It is shortened, not reworded. The interview recorded a decision:
+
+> **Q-029 How are ties, duplicates and near misses handled?**
+> If more than one candidate remains, mark the invoice and the payments ambiguous and list them; never pick one. … Reason: a wrong paid mark is worse than asking the user to look.
+
+The decision became rules and requirements, and the requirements became a story an agent can pick up and someone else can check:
+
+> **M1-E04-S02 Match by date and never guess**
+> req: REQ-MAT-003, REQ-MAT-004, REQ-MAT-006 · blocked by: M1-E04-S01 · lane: core
+> - [ ] Two equal invoices and one payment are all ambiguous and nothing is paid.
+> - [ ] A payment naming any ledger reference is never a date candidate.
+> - [ ] Shuffling transactions and invoices does not change the result.
+
+## Install in Claude Code
+
+```
+/plugin marketplace add anthropics/claude-plugins-official
+/plugin marketplace add lkntfnd/mirage
+/plugin install mirage@mirage
+```
+
+Then run `/mirage` in your project. [Installation details](#install) cover Codex and other agents.
+
+> **Status: 0.1.0, the first version.** What has been proven, and what has not, is in [docs/design.md](docs/design.md) section 11. Sync has run against live GitHub Issues. The Plane, Jira and Linear adapters follow each vendor's documentation and have not run against a live tracker, so try them on a test project first.
 
 ## Everything is local first
 
@@ -74,13 +102,9 @@ Your project stays usable without mirage installed. `docs/delivery.md` explains 
 
 ### Claude Code
 
-```
-/plugin marketplace add anthropics/claude-plugins-official
-/plugin marketplace add lkntfnd/mirage
-/plugin install mirage@mirage
-```
+Run the three commands [above](#install-in-claude-code).
 
-Installing mirage also installs `mattpocock-skills` from the official Claude Code marketplace, which the first line adds. Claude Code usually has that marketplace already, and then the first line changes nothing. Without it, mirage installs but does not load, and `claude plugin list` reports that its dependency is not installed. Did you already copy Matt Pocock's skills into `~/.claude/skills` with `npx skills`? Then remove those copies, or you will have every skill twice.
+Installing mirage also installs `mattpocock-skills` from the official Claude Code marketplace, which the first command adds. Claude Code usually has that marketplace already, and then the first command changes nothing. Without it, mirage installs but does not load, and `claude plugin list` reports that its dependency is not installed. Did you already copy Matt Pocock's skills into `~/.claude/skills` with `npx skills`? Then remove those copies, or you will have every skill twice.
 
 ### Codex and other agents
 
