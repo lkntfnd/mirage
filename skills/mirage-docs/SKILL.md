@@ -99,7 +99,7 @@ When `CLAUDE.md` does not exist, create it with the single line `@AGENTS.md`. Wh
 
 When answers change, find everything that rests on them.
 
-1. Run `python3 .mirage/check.py trace <changed IDs>`. It prints every line that names a changed question, and every line that names a requirement citing one.
+1. Run `python3 .mirage/check.py trace <changed IDs>`. A validator without that command is older than this skill, so run `/mirage` first to update it. `trace` prints every line that names a changed question, and every line that names a requirement citing one.
 2. Search `docs`, `backlog`, `AGENTS.md`, `README.md` and the glossary for the old answer itself: each name, value, flag or path it fixed. This finds the places that use the answer without naming it. Then check the values worked out from it, such as a worked example, a boundary case or a test scenario, because they may not contain the old value.
 
 Rewrite only the affected sections, and cite the question where a section uses its answer. Leave everything else as it is. Pass the affected backlog items to `mirage-backlog`. Bring `docs/summary.md` up to date when it restates something that changed.

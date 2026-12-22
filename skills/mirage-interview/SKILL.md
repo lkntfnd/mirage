@@ -54,7 +54,7 @@ When an answer raises a topic that no planned document holds, do not squeeze it 
 - A decision gets a question of its own when it is hard to reverse, when it changes what users get or what the project costs, or when real alternatives compete.
 - A fact only the owner has, such as a date, a price or a target number, is never grouped with a decision, because it stays open when the rest is delegated.
 
-When the owner changes one part of a grouped answer, move that part to a new question.
+When the owner changes one part of a grouped answer, change it in place, so every citation still points at it. A delegated question stays `delegated` until the owner has also confirmed the other parts.
 
 For every question:
 

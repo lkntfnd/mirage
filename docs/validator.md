@@ -317,7 +317,7 @@ Status rules:
 
 Group details:
 
-- **refs.** Scan every scanned file outside fenced code blocks for `REQ-…`, `Q-\d{3}`, `IN-\d{3}`, `ADR-\d{4}` and story or task IDs. Each must exist: a requirement in the PRD, a question in the register, an input in the inputs register, a file `docs/adr/NNNN-*.md`, or a backlog file. The scanned files are `docs/**/*.md` except `docs/sources/**`, `backlog/*.md`, `AGENTS.md`, `GLOSSARY.md` and `CONTEXT.md`. Generated files are not scanned by any group, because every ID they hold is checked at its source.
+- **refs.** Scan every scanned file outside fenced code blocks for `REQ-…`, `Q-\d{3}`, `IN-\d{3}`, `ADR-\d{4}` and story or task IDs. An ID ends where its ASCII letters, digits and underscores end, so one that touches Japanese or Chinese text is still read. Each must exist: a requirement in the PRD, a question in the register, an input in the inputs register, a file `docs/adr/NNNN-*.md`, or a backlog file. The scanned files are `docs/**/*.md` except `docs/sources/**`, `backlog/*.md`, `AGENTS.md`, `GLOSSARY.md` and `CONTEXT.md`. Generated files are not scanned by any group, because every ID they hold is checked at its source.
 - **adr-duplicate.** Two files in `docs/adr/` share the same `NNNN` number.
 - **coverage-req.** Every requirement whose scope is not OUT is listed in the `req` of at least one story that is not cancelled and whose release is the same as or earlier than the requirement's.
 - **coverage-area.** Every area of every planned document is named in the `Covers` of at least one question, whatever its status.
@@ -384,6 +384,7 @@ ready now: mobile: M1-E01-S02
 | `.mirage/project.json` does not exist. Only this line is printed. | `mirage-interview` |
 | A question area is not covered | `mirage-interview` |
 | A planned document other than the audit log is missing, or a document holds a placeholder | `mirage-docs` |
+| `docs/prd.md` has no requirement in scope | `mirage-docs` |
 | The audit log is missing or holds no documents entry | `mirage-audit` |
 | `docs-ready` is sufficient, and there is no backlog item, or `check` reports `coverage-req` or a `backlog` group error | `mirage-backlog` |
 | `check` or `docs-ready` reports anything else | `mirage-audit` |
@@ -423,14 +424,14 @@ With `--json`:
 
 With `--json` it prints `{"sufficient": true, "errors": [...], "open_questions": [{"id", "title", "blocks"}]}`.
 
-**trace.** Prints every line that rests on the given questions, inputs, requirements or ADRs. An ID that does not exist is a usage error.
+**trace.** Prints every line that names the given questions, inputs, requirements or ADRs. An ID that does not exist is a usage error.
 
 - For each ID it prints the ID, then one `  path:line,line` per file that names it, or `  cited nowhere`. An entry's own heading in its register is left out.
 - It then does the same for every requirement whose PRD row names one of the IDs, as `REQ-PAY-001 (its requirement cites Q-012)`, sorted by ID.
 - It reads the files the `refs` group scans, including fenced code and backlog frontmatter, and the project's `README.md`. It leaves out `docs/audit-log.md`, because that is history.
 - It cannot find a place that uses an answer without naming it.
 
-With `--uncited` it prints each given file that names none of the IDs or those requirements, then `ok` or `N uncited`, and exits 1 when there is one. The registers, the summary, the audit log and files it does not read are never reported. With `--json` it prints `{"trace": [{"id", "via", "files": [{"path", "lines"}]}]}`, where `via` is null for a given ID.
+With `--uncited` it prints each given file that names none of the IDs or those requirements, then `ok` or `N uncited`, and exits 1 when there is one. The registers, the summary, the audit log and files it does not read are never reported. A folder, a missing file and a file outside the project are usage errors. With `--json` it prints `{"uncited": [paths]}` for `--uncited`, and otherwise `{"trace": [{"id", "via", "files": [{"path", "lines"}]}]}`, where `via` is null for a given ID.
 
 **ready.** Groups stories and tasks by lane in three lists. Every area in `project.json` is a lane and is printed, even when all three of its lists are empty:
 

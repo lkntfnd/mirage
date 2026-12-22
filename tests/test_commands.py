@@ -381,6 +381,14 @@ ready now: mobile: M1-E01-S02
 
     def test_nothing_is_next_once_the_backlog_is_audited(self):
         self.assertEqual(self.next_phase(self.BACKLOG_AUDIT), "nothing (every phase is done)")
+        both = append("docs/audit-log.md", "\n## 2026-10-02 Documents and backlog\n")
+        self.assertEqual(self.next_phase(both), "nothing (every phase is done)")
+
+    def test_a_prd_without_a_requirement_in_scope_goes_to_the_documents(self):
+        def drop(root: Path) -> None:
+            path = root / "docs/prd.md"
+            path.write_text(re.sub(r"(?m)^\| REQ-.*\n", "", path.read_text(encoding="utf-8")), encoding="utf-8")
+        self.assertEqual(self.next_phase(drop), "mirage-docs (no requirement is in scope)")
 
     def test_json_holds_the_same_report(self):
         with fixture_copy() as root:
@@ -425,6 +433,26 @@ class Trace(unittest.TestCase):
                          "docs/inputs.md", "docs/README.md", "docs/summary.md", "docs/audit-log.md", ".mirage/project.json")
         self.assertEqual(result, (0, "ok\n", ""))
 
+    def test_uncited_prints_json(self):
+        with fixture_copy() as root:
+            code, out, _ = run("trace", "Q-007", "--root", root, "--json", "--uncited", "docs/api.md")
+        self.assertEqual((code, json.loads(out)), (1, {"uncited": ["docs/api.md"]}))
+
+    def test_uncited_reads_a_path_in_the_wrong_case_as_the_file_it_opens(self):
+        with fixture_copy() as root:
+            if not (root / "docs/API.md").exists():
+                self.skipTest("this file system tells cases apart")
+            self.assertEqual(run("trace", "Q-007", "--root", root, "--uncited", "docs/API.md")[1],
+                             "docs/api.md: names none of Q-007\n1 uncited\n")
+
+    def test_an_id_that_touches_japanese_text_is_a_citation_and_a_reference(self):
+        with fixture_copy() as root:
+            append("docs/api.md", "\nQ-007による。Q-999による。\n")(root)
+            result = run("trace", "Q-007", "--root", root, "--uncited", "docs/api.md")
+            found = json.loads(run("check", "--root", root, "--json", "--only", "refs")[1])["errors"]
+        self.assertEqual(result, (0, "ok\n", ""))
+        self.assertEqual([e["message"] for e in found], ["Q-999 is not a question in docs/questions.md"])
+
     def test_the_audit_log_is_history_and_the_readme_is_read(self):
         with fixture_copy() as root:
             append("docs/audit-log.md", "\nQ-007\n")(root)
@@ -440,6 +468,7 @@ class Trace(unittest.TestCase):
                 (("Q-999",), "error: Q-999 is not a question, input, requirement or ADR of this project\n"),
                 (("M1-E01-S02",), "error: M1-E01-S02 is not a question, input, requirement or ADR of this project\n"),
                 (("Q-007", "--uncited", REPO / "README.md"), f"error: {REPO / 'README.md'} is outside the project\n"),
+                (("Q-007", "--uncited", "docs"), "error: docs is not a file\n"),
                 (("Q-007", "--uncited", "docs/nope.md"), "error: docs/nope.md does not exist\n"),
             ):
                 with self.subTest(args=args):

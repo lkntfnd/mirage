@@ -4,14 +4,14 @@ An improvement is accepted only when it solves a problem seen in a run, serves m
 
 The evidence comes from the runs of 2026-12-22, which section 11 of the [design](design.md) describes. The figures come from their registers, audit logs and session logs, which are not kept in this repository.
 
-## In progress for 0.2.0
+## In 0.2.0
 
 ### 1. Group questions the same way in every run
 
 - **Takes away.** Questions the owner reads and answers to confirm.
 - **Evidence.** Two `csv-cli` runs passed the same grader. One asked 94 questions for 79 areas, and only one question covered more than one area. The other asked 46 for 85 areas, and 22 covered several. The owner was left 88 delegated answers to confirm in the first and 42 in the second.
 - **Design.** `mirage-interview` groups areas that do not apply for the same reason, and routine areas of one document. Decisions that are hard to reverse, that change what users get or that have real alternatives keep a question of their own. The file format does not change.
-- **Proof.** Three `csv-cli` runs that pass the grader with fewer than 60 questions each.
+- **Proof.** Three `csv-cli` runs through the plugin on 2026-12-22 passed the grader with 45, 44 and 48 questions, and planned 46, 42 and 43 backlog items.
 
 ### 2. `check.py trace` finds what rests on an answer
 
@@ -20,14 +20,14 @@ The evidence comes from the runs of 2026-12-22, which section 11 of the [design]
 - **Design.** `trace Q-012` prints every line that names the question or a requirement citing it. `--uncited` prints the changed files that name neither. The file format does not change.
 - **Proof.** Tests, and a second pass of `csv-cli` that passes its grader.
 
-## Next, in order
-
 ### 3. `check.py status` tells the agent where the project stands
 
 - **Takes away.** Four commands and a page of instructions at the start of every `/mirage`, and counts the agent gets wrong.
 - **Evidence.** `plan --json` printed 29 KB for `csv-cli` and 53 KB for `booking-app`. Both runs then reported wrong counts, such as 86 requirements for 77.
 - **Design.** One short summary: missing documents, uncovered areas, the counts, whether `docs-ready` and `check` are clean, the ready set, and the next phase by the table that `mirage` holds today.
 - **Proof.** One test per row of that table, and an evaluation whose reported counts match the index.
+
+## Next, in order
 
 ### 4. `check` says when an audit is out of date
 

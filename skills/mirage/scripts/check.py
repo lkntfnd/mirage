@@ -1299,12 +1299,12 @@ def rule_prd(project: Project) -> List[Diagnostic]:
 def reference_kinds(project: Project) -> List[Tuple[re.Pattern, Callable[[str], bool], str]]:
     adrs = set(adr_numbers(project.root))
     return [
-        (re.compile(r"\bREQ-[A-Z][A-Z0-9]{1,7}-\d{3}\b"), lambda ref: ref in project.requirement_ids,
+        (re.compile(r"\bREQ-[A-Z][A-Z0-9]{1,7}-\d{3}\b", re.ASCII), lambda ref: ref in project.requirement_ids,
          f"is not a requirement in {PRD_FILE}"),
-        (re.compile(r"\bQ-\d{3}\b"), lambda ref: ref in project.question_by_id, f"is not a question in {QUESTIONS_FILE}"),
-        (re.compile(r"\bIN-\d{3}\b"), lambda ref: ref in project.input_by_id, f"is not an input in {INPUTS_FILE}"),
-        (re.compile(r"\bADR-\d{4}\b"), lambda ref: ref[4:] in adrs, f"has no file {ADR_DIR}/NNNN-*.md"),
-        (re.compile(r"\bM\d+-E\d{2}-S\d{2}(?:-T\d{2})?\b"), lambda ref: ref in project.items,
+        (re.compile(r"\bQ-\d{3}\b", re.ASCII), lambda ref: ref in project.question_by_id, f"is not a question in {QUESTIONS_FILE}"),
+        (re.compile(r"\bIN-\d{3}\b", re.ASCII), lambda ref: ref in project.input_by_id, f"is not an input in {INPUTS_FILE}"),
+        (re.compile(r"\bADR-\d{4}\b", re.ASCII), lambda ref: ref[4:] in adrs, f"has no file {ADR_DIR}/NNNN-*.md"),
+        (re.compile(r"\bM\d+-E\d{2}-S\d{2}(?:-T\d{2})?\b", re.ASCII), lambda ref: ref in project.items,
          f"has no file in {BACKLOG_DIR}/"),
     ]
 
@@ -2163,7 +2163,7 @@ def traced_files(root: Path) -> List[str]:
 
 
 def cites(ids: Sequence[str]) -> re.Pattern:
-    return re.compile(r"\b(?:" + "|".join(re.escape(ref) for ref in ids) + r")\b")
+    return re.compile(r"\b(?:" + "|".join(re.escape(ref) for ref in ids) + r")\b", re.ASCII)
 
 
 def trace(project: Project, ids: Sequence[str]) -> List[dict]:
@@ -2199,16 +2199,18 @@ def uncited(project: Project, found: List[dict], paths: Sequence[str]) -> List[s
     """The given documents and items that name none of the traced IDs."""
     named = {entry["path"] for traced in found for entry in traced["files"]}
     traced = set(traced_files(project.root)) - {QUESTIONS_FILE, INPUTS_FILE, "docs/summary.md"}
-    wanted = []
+    by_name = {rel.casefold(): rel for rel in traced}
+    wanted: List[str] = []
     for path in dict.fromkeys(paths):
         full = (project.root / path).resolve()
-        if not full.exists():
-            raise UsageError(f"{path} does not exist")
+        if not full.is_file():
+            raise UsageError(f"{path} {'is not a file' if full.exists() else 'does not exist'}")
         try:
             rel = full.relative_to(project.root.resolve()).as_posix()
         except ValueError:
             raise UsageError(f"{path} is outside the project") from None
-        if rel in traced and rel not in named:
+        rel = by_name.get(rel.casefold(), rel)  # a file system that ignores case accepts either spelling
+        if rel in traced and rel not in named and rel not in wanted:
             wanted.append(rel)
     return wanted
 
@@ -2270,6 +2272,8 @@ def next_phase(project: Project, found: List[Diagnostic], ready_problems: List[D
     unwritten = {d.path for d in found if d.code in ("doc-missing", "doc-placeholder") and d.path != AUDIT_LOG}
     if unwritten:
         return "mirage-docs", f"{plural(len(unwritten), 'document')} missing or unfinished"
+    if any(d.code == "prd-empty" for d in ready_problems):
+        return "mirage-docs", "no requirement is in scope"
     entries = (read_text(project.root / AUDIT_LOG) or "").splitlines()
     if not any(AUDIT_ENTRY.match(line) for line in entries):
         return "mirage-audit", "the documents were never audited"
@@ -2367,6 +2371,9 @@ def cmd_trace(root: Path, args: argparse.Namespace) -> int:
     found = trace(project, list(dict.fromkeys(args.ids)))
     if args.uncited is not None:
         missing = uncited(project, found, args.uncited)
+        if args.json:
+            emit_json({"uncited": missing})
+            return 1 if missing else 0
         for path in missing:
             print(f"{path}: names none of {', '.join(entry['id'] for entry in found)}")
         print("ok" if not missing else f"{len(missing)} uncited")

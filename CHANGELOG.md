@@ -8,7 +8,8 @@ Less to answer, less to read and fewer ways for an agent to get it wrong. Files 
 
 - **Fewer questions.** The interview puts areas that do not apply for the same reason into one question, and does the same with routine areas of one document. Three runs of the same brief took 45, 44 and 48 questions. Before, two runs took 46 and 94.
 - **`check.py status`.** One command prints where the project stands and which phase comes next. `/mirage` no longer works that out from four commands, and reports the counts it prints.
-- **`check.py trace`.** Prints every line that rests on a question, an input, a requirement or an ADR. After a changed answer, `--uncited` names the changed files that do not say which answer they follow.
+- **`check.py trace`.** Prints every line that names a question, an input, a requirement or an ADR, and every line that names a requirement citing it. After a changed answer, `--uncited` names the changed files that do not say which answer they follow.
+- **References in Japanese and Chinese text.** `check` now sees an ID with no space after it. It may report a missing one that it overlooked before.
 
 To update, run `claude plugin update mirage@mirage`. The next `/mirage` offers to replace the validator in your project.
 
